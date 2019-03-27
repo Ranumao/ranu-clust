@@ -1,176 +1,162 @@
 #!/usr/bin/env python
-#
-# Copyright 2007 Google Inc.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-#
-#import webapp2
+
+
 from flask import Flask
+from flask import send_from_directory
 from flask import request
 from flask import render_template
 
 import networkx as nx
 from pprint import pformat, pprint
 import json
-#import graph
+# import graph
 from google.appengine.ext import ndb
 
 import community
 import louvainPara
 import numpy as np
 from networkx.readwrite import json_graph
-#from community import best_partition
-#from louvainPara import best_partition
 
-#from networkx.readwrite import d3_js
+# from community import best_partition
+# from louvainPara import best_partition
+
+# from networkx.readwrite import d3_js
 
 
 # def d3_json(G, group=None):
-	# """Converts a NetworkX Graph to a properly D3.js JSON formatted dictionary
-	
-	# Parameters
-	# ----------
-	# G : graph
-		# a NetworkX graph
-	# group : string, optional
-		# The name 'group' key for each node in the graph. This is used to 
-		# assign nodes to exclusive partitions, and for node coloring if visualizing.
-		
-	# Examples
-	# --------
-	# >>> from networkx.readwrite import d3_js
-	# >>> G = nx.path_graph(4)
-	# >>> G.add_nodes_from(map(lambda i: (i, {'group': i}), G.nodes()))
-	# >>> d3_js.d3_json(G)
-	# {'links': [{'source': 0, 'target': 1, 'value': 1},
-	  # {'source': 1, 'target': 2, 'value': 1},
-	  # {'source': 2, 'target': 3, 'value': 1}],
-	 # 'nodes': [{'group': 0, 'nodeName': 0},
-	  # {'group': 1, 'nodeName': 1},
-	  # {'group': 2, 'nodeName': 2},
-	  # {'group': 3, 'nodeName': 3}]}
-	# """
-	# ints_graph = nx.convert_node_labels_to_integers(G,label_attribute="old_label")
-	# graph_nodes = ints_graph.nodes(data=True)
-	# graph_edges = ints_graph.edges(data=True)
-    
-	# node_labels2 = nx.get_node_attributes(ints_graph,"old_label")  #[(b,a) for (a,b) in ints_graph.node_labels.items()]
-	# node_labels = [(b,a) for (a,b) in node_labels2.items()]
+# """Converts a NetworkX Graph to a properly D3.js JSON formatted dictionary
 
-	# #node_labels = [(b,a) for (a,b) in ints_graph.node_labels().items()] #nodes_iter().items()] #node_labels
-	# node_labels.sort()
-    
-	# # Build up node dictionary in JSON format
-	# if group is None:
-		# graph_json = {'nodes': map(lambda n: {'name': str(node_labels[n][1]), 'group' : 0}, xrange(len(node_labels)))}
-	# else:
-		# try:
-			# graph_json = {'nodes' : map(lambda n: {'name': str(node_labels[n][1]), 'group' : graph_nodes[n][1][group]}, xrange(len(node_labels)))}
-		# except KeyError:
-			# raise nx.NetworkXError("The graph had no node attribute for '"+group+"'")
-    
-	# # Build up edge dictionary in JSON format
-	# json_edges = list()
-	# for j, k, w in graph_edges:
-		# e = {'source' : j, 'target' : k}
-		# if any(map(lambda k: k=='weight', w.keys())):
-			# e['value'] = w['weight']
-		# else:
-			# e['value'] = 1
-		# json_edges.append(e)
+# Parameters
+# ----------
+# G : graph
+# a NetworkX graph
+# group : string, optional
+# The name 'group' key for each node in the graph. This is used to
+# assign nodes to exclusive partitions, and for node coloring if visualizing.
 
-	# graph_json['links'] = json_edges
-	# return graph_json
+# Examples
+# --------
+# >>> from networkx.readwrite import d3_js
+# >>> G = nx.path_graph(4)
+# >>> G.add_nodes_from(map(lambda i: (i, {'group': i}), G.nodes()))
+# >>> d3_js.d3_json(G)
+# {'links': [{'source': 0, 'target': 1, 'value': 1},
+# {'source': 1, 'target': 2, 'value': 1},
+# {'source': 2, 'target': 3, 'value': 1}],
+# 'nodes': [{'group': 0, 'nodeName': 0},
+# {'group': 1, 'nodeName': 1},
+# {'group': 2, 'nodeName': 2},
+# {'group': 3, 'nodeName': 3}]}
+# """
+# ints_graph = nx.convert_node_labels_to_integers(G,label_attribute="old_label")
+# graph_nodes = ints_graph.nodes(data=True)
+# graph_edges = ints_graph.edges(data=True)
+
+# node_labels2 = nx.get_node_attributes(ints_graph,"old_label")  #[(b,a) for (a,b) in ints_graph.node_labels.items()]
+# node_labels = [(b,a) for (a,b) in node_labels2.items()]
+
+# #node_labels = [(b,a) for (a,b) in ints_graph.node_labels().items()] #nodes_iter().items()] #node_labels
+# node_labels.sort()
+
+# # Build up node dictionary in JSON format
+# if group is None:
+# graph_json = {'nodes': map(lambda n: {'name': str(node_labels[n][1]), 'group' : 0}, xrange(len(node_labels)))}
+# else:
+# try:
+# graph_json = {'nodes' : map(lambda n: {'name': str(node_labels[n][1]), 'group' : graph_nodes[n][1][group]}, xrange(len(node_labels)))}
+# except KeyError:
+# raise nx.NetworkXError("The graph had no node attribute for '"+group+"'")
+
+# # Build up edge dictionary in JSON format
+# json_edges = list()
+# for j, k, w in graph_edges:
+# e = {'source' : j, 'target' : k}
+# if any(map(lambda k: k=='weight', w.keys())):
+# e['value'] = w['weight']
+# else:
+# e['value'] = 1
+# json_edges.append(e)
+
+# graph_json['links'] = json_edges
+# return graph_json
 
 app = Flask(__name__)
 
 
 def testGraph():
-    G=nx.Graph() 
+    G = nx.Graph()
     G.add_node("Coucou")
     G.add_node("Salut")
     G.add_node("Salut2")
     G.add_node("Salut3")
     G.add_node("Salut4")
     G.add_node("Bonjour")
-    G.add_edge("Coucou","Bonjour",weight=1)
-    G.add_edge("Salut2","Salut3",weight=1)
-    G.add_edge("Salut","Salut3",weight=5)
-    G.add_edge("Salut2","Salut4",weight=1)
-    G.add_edge("Salut2","Bonjour",weight=1)
-    G.add_edge("Coucou","Salut4",weight=1)
-    
-    dico={}
-    dico["Salut"]=0
-    dico["Salut2"]=1
-    dico["Salut3"]=2
-    dico["Salut4"]=3
-    dico["Bonjour"]=4
-    dico["Coucou"]=5
+    G.add_edge("Coucou", "Bonjour", weight=1)
+    G.add_edge("Salut2", "Salut3", weight=1)
+    G.add_edge("Salut", "Salut3", weight=5)
+    G.add_edge("Salut2", "Salut4", weight=1)
+    G.add_edge("Salut2", "Bonjour", weight=1)
+    G.add_edge("Coucou", "Salut4", weight=1)
 
-    attrs=np.array([[0.],[0.],[0.],[0.],[0.],[1.]])
+    dico = {"Salut": 0, "Salut2": 1, "Salut3": 2, "Salut4": 3, "Bonjour": 4, "Coucou": 5}
+
+    attrs = np.array([[0.], [0.], [0.], [0.], [0.], [1.]])
 
     return G, dico, attrs
 
-
+@app.route('/<path:path>', methods=['GET'])
+def static_proxy(path):
+  return send_from_directory('./frontend/dist/frontend/', path)    
+    
 @app.route('/')
+def root():
+  return send_from_directory('./frontend/dist/frontend/', 'index.html')
+
+#@app.route('/', methods=['GET', 'POST'])
+#def index():
+#    return render_template('index.html')
+
+
+# @app.route('/')
 def get():
-    
     response = ""
-    G=nx.Graph() 
-    G.add_node("Coucou")
-    G.add_node("Salut")
-    G.add_node("Salut2")
-    G.add_node("Salut3")
-    G.add_node("Salut4")
-    G.add_node("Bonjour")
-    G.add_edge("Coucou","Bonjour",weight=1)
-    G.add_edge("Salut2","Salut3",weight=1)
-    G.add_edge("Salut","Salut3",weight=5)
-    G.add_edge("Salut2","Salut4",weight=1)
-    G.add_edge("Salut2","Bonjour",weight=1)
-    G.add_edge("Coucou","Salut4",weight=1)
-    
-    dico={}
-    dico["Salut"]=0
-    dico["Salut2"]=1
-    dico["Salut3"]=2
-    dico["Salut4"]=3
-    dico["Bonjour"]=4
-    dico["Coucou"]=5
-    
-    attrs=np.array([[0.],[0.],[0.],[0.],[0.],[1.]])
-    
-    tfIdfTab=np.zeros([5,1])
-    
-    #response += (louvainPara.modularity(G))    
-    response += str(G.nodes())
-    
-    
-    #best_partition(G)
+    g = nx.Graph()
+    g.add_node("Coucou")
+    g.add_node("Salut")
+    g.add_node("Salut2")
+    g.add_node("Salut3")
+    g.add_node("Salut4")
+    g.add_node("Bonjour")
+    g.add_edge("Coucou", "Bonjour", weight=1)
+    g.add_edge("Salut2", "Salut3", weight=1)
+    g.add_edge("Salut", "Salut3", weight=5)
+    g.add_edge("Salut2", "Salut4", weight=1)
+    g.add_edge("Salut2", "Bonjour", weight=1)
+    g.add_edge("Coucou", "Salut4", weight=1)
+
+    dico = {"Salut": 0, "Salut2": 1, "Salut3": 2, "Salut4": 3, "Bonjour": 4, "Coucou": 5}
+
+    attrs = np.array([[0.], [0.], [0.], [0.], [0.], [1.]])
+
+    tfIdfTab = np.zeros([5, 1])
+
+    # response += (louvainPara.modularity(G))
+    response += str(g.nodes())
+
+    # best_partition(G)
     response += ("<br>")
     response += ("Louvain graph ")
-    #response += (pformat(community.best_partition(G)))
-    
+    # response += (pformat(community.best_partition(G)))
+
     response += ("<br>2ModLouvain graph + attributes ")
-    
-    #response += (pformat(louvainPara.best_partition(G, dico, attrs)))
-    
+
+    # response += (pformat(louvainPara.best_partition(G, dico, attrs)))
+
     response += ("\n")
-    #data = json_graph.node_link_data(G)
-    
+    # data = json_graph.node_link_data(G)
+
     graph_key = request.args['graph_key']
-        
+
     response += ("""<html ng-app="graphApp"><head><title>Graphs</title>
     <script src="http://d3js.org/d3.v3.min.js"></script>
     <!--<script src="d3.v3.min.js"></script>-->
@@ -190,7 +176,7 @@ def get():
     </style>
     </head>
     <body> """ + headerGraph(graph_key) +
-    """<br><a href="modifyAreas?graph_key="""+graph_key+"""">Modify graph</a> <a href="graph.json?graph_key="""+graph_key+"""">JSON</a> <a href="canvas.html">Only attributes clustering</a>
+                 """<br><a href="modifyAreas?graph_key=""" + graph_key + """">Modify graph</a> <a href="graph.json?graph_key=""" + graph_key + """">JSON</a> <a href="canvas.html">Only attributes clustering</a>
     <!--<form target="/" method="post">
     <input type="text"></input>
     <input type="submit"></input>
@@ -215,9 +201,9 @@ def get():
     var graph;
     var req = new XMLHttpRequest;  
     req.overrideMimeType("application/json");  
-    req.open('GET', "graph.json?graph_key="""+graph_key+"""", true);  
+    req.open('GET', "graph.json?graph_key=""" + graph_key + """", true);  
     var target = this;  
-    req.onload  = function() {parseJSON(req, "graph.json?graph_key="""+graph_key+"""")};  
+    req.onload  = function() {parseJSON(req, "graph.json?graph_key=""" + graph_key + """")};  
     req.send(null);
 
     function parseJSON(req, url){  
@@ -360,7 +346,6 @@ def get():
     
     </script></body>""")
     return response
-    
 
 
 @app.route('/old')
@@ -369,20 +354,20 @@ def getOld():
 
     bestPartition2modLouvain = louvainPara.best_partition(G, dico, attrs)
     bestPartitionLouvain = community.best_partition(G)
-    
+
     response = ""
-    response+=str(G.nodes())
-    
-    response+=str(pformat(bestPartitionLouvain))
-    response+=str(pformat(bestPartition2modLouvain))
-    
-    response+="\n"
+    response += str(G.nodes())
+
+    response += str(pformat(bestPartitionLouvain))
+    response += str(pformat(bestPartition2modLouvain))
+
+    response += "\n"
     try:
         graph_key = request.get('graph_key')
     except Error:
-        graph_key=0
-    
-    response+="""<html ng-app="graphApp">
+        graph_key = 0
+
+    response += """<html ng-app="graphApp">
     <script src="http://d3js.org/d3.v3.min.js"></script>
     <!--<script src="d3.v3.min.js"></script>-->
     <!--<script src="//ajax.googleapis.com/ajax/libs/angularjs/1.2.15/angular.min.js"></script>-->
@@ -519,37 +504,44 @@ def getOld():
     //response += (
     
     </script>"""
-    
+
     return response
-    
-    
+
+
 @app.route('/graph.json')
 def graphh():
     G, dico, attrs = testGraph()
     data = json_graph.node_link_data(G)
     response = json.dumps(data, indent=4)
     return response
-    
 
 
-def getDefaultGraphIfUndefined(graphKey):    
+def getDefaultGraphIfUndefined(graphKey):
     import graph
-    if(graphKey == None):
+    if (graphKey == None):
         return testGraph()
-    return graph.storedGraph(graphKey)[0].pickled
-    
-@app.route('/modifyAreas') #, methods=['GET'])
+    try:
+        return graph.storedGraph(graphKey)[0].pickled
+    except:
+        return testGraph()
+
+
+def graph2string(graph):
+    return "blabla"
+
+
+@app.route('/modifyAreas')  # , methods=['GET'])
 def modifyAreas():
     key = request.args.get('graph_key')
     theGraph = getDefaultGraphIfUndefined(key)
     response = ""
-    response+=("""<a href="/?graph_key="""+key+"""">Back</a><br><h1>Modifying the graph</h1>
+    response += ("""<a href="/?graph_key=""" + key + """">Back</a><br><h1>Modifying the graph</h1>
 <form method="post" target="modifyAreas.html">
 Links / weight<br>
 
-<input type="text" name="graphkey" value=\""""+key+"""\"><br>
-<textarea name="links">"""+  graph2string(theGraph)   +
-"""</textarea>
+<input type="text" name="graphkey" value=\"""" + key + """\"><br>
+<textarea name="links">""" + graph2string(theGraph) +
+                 """</textarea>
 
 <p>
 <input type="submit">
@@ -560,7 +552,7 @@ Links / weight<br>
 
 Attributes<br>
 
-<input type="text" name="graphkey" value=\""""+key+"""\"><br>
+<input type="text" name="graphkey" value=\"""" + key + """\"><br>
 
 <textarea name="attribs">
 
@@ -575,6 +567,7 @@ Attributes<br>
 """)
     return response
 
+
 @app.route('/modifyAreaS2', methods=['POST'])
 def post():
     key = request.form["graphkey"]
@@ -583,58 +576,60 @@ def post():
         response += "attribs updated.<br>"
     else:
         response += key
-        
+
         G = string2Graph(self, request.form["links"])
-        
+
         dsg = graph.DsGraph()
         dsg.name = key
         dsg.pickled = G
         dsg.attributes = None
-        
+
         dsg.put()
     response += "It should be updated now.<br>"
-    response += "<p><a href=\"/?graph_key="+key+"\">See that</p>"    
+    response += "<p><a href=\"/?graph_key=" + key + "\">See that</p>"
+
 
 def getGraph(key):
     ndb.gql('SELECT * '
-                            'FROM DsGraph '
-                            #'WHERE ANCESTOR IS :1 '
-                            'ORDER BY name DESC LIMIT 10')
-    
+            'FROM DsGraph '
+            # 'WHERE ANCESTOR IS :1 '
+            'ORDER BY name DESC LIMIT 10')
+
+
 def headerGraph(graph_key):
     import graph
     try:
-        out = '<a href="/?graph_key='+graph_key+'&method=2ml">2modLouvain</a> - <a href="/?graph_key='+graph_key+'&method=louvain">Louvain</a><br>'
+        out = '<a href="/?graph_key=' + graph_key + '&method=2ml">2modLouvain</a> - <a href="/?graph_key=' + graph_key + '&method=louvain">Louvain</a><br>'
         lines = ndb.gql('SELECT * '
-                            'FROM DsGraph '
-                            #'WHERE ANCESTOR IS :1 '
-                            'ORDER BY name DESC LIMIT 10')
-            
+                        'FROM DsGraph '
+                        # 'WHERE ANCESTOR IS :1 '
+                        'ORDER BY name DESC LIMIT 10')
+
     except Error:
         return "erro"
     print "before_greetings"
     for greeting in lines:
-        #if greeting.author:
-        out = out +('<a href="/?graph_key='+greeting.name+'"><b> >'+greeting.name+'<</b></a>\n' )
-    #else:
+        # if greeting.author:
+        out = out + ('<a href="/?graph_key=' + greeting.name + '"><b> >' + greeting.name + '<</b></a>\n')
+    # else:
     #    self.response.out.write('An anonymous person wrote:')
     out = out + "<p><a href=\"/\">Defaut</a> <a href=\"/?graph_key=David\">David</a></p>"
     return out
-    
-#@app.route('/.*', methods=['GET'])
-#def modifyAreas():
+
+
+# @app.route('/.*', methods=['GET'])
+# def modifyAreas():
 #    return "Lapin compris"
-
-
 
 
 @app.errorhandler(404)
 def page_not_found(error):
     return "bad 404"
-    
+
+
 @app.errorhandler(400)
 def fourHundreds(error):
-    #return request
+    # return request
     return "bad"
 
 
