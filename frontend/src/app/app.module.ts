@@ -5,12 +5,16 @@ import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
 import { EditGraphComponent } from './edit-graph/edit-graph.component';
 import { GraphViewComponent } from './graph-view/graph-view.component';
+import { ListGraphsComponent } from './list-graphs/list-graphs.component';
+import { AboutComponent } from './about/about.component';
 
 @NgModule({
   declarations: [
     AppComponent,
     EditGraphComponent,
-    GraphViewComponent
+    GraphViewComponent,
+    ListGraphsComponent,
+    AboutComponent
   ],
   imports: [
     BrowserModule,

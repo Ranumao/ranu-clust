@@ -3,14 +3,14 @@
 </p>
 
 
-<a href="/?graph_key="""+key+"""">Back</a><br>
+<a href="/?graph_key=key">Back</a><br>
 
 
 <h1>Modifying the graph</h1>
 <form method="post" target="modifyAreas.html">
 Links / weight<br>
 
-<input type="text" name="graphkey" value=\""""+key+"""\"><br>
+<input type="text" name="graphkey" ng-value=key><br>
 <textarea name="links">"""+  graph2string(graph.storedGraph(key)[0].pickled)   +
 
 </textarea>
@@ -24,7 +24,7 @@ Links / weight<br>
 
 Attributes<br>
 
-<input type="text" name="graphkey" value=\""""+key+"""\"><br>
+<input type="text" name="graphkey" value=key><br>
 
 <textarea name="attribs">
 
