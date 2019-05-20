@@ -8,9 +8,8 @@ describe('ListGraphsComponent', () => {
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      declarations: [ ListGraphsComponent ]
-    })
-    .compileComponents();
+      declarations: [ListGraphsComponent]
+    }).compileComponents();
   }));
 
   beforeEach(() => {

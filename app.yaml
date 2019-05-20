@@ -14,7 +14,16 @@ handlers:
   static_files: favicon.ico
   upload: favicon\.ico
 
+
+- url: /api/v1/.*
+  script: graph.app
+  
+
+
 - url: /graph\.json
+  script: graph.app
+  
+- url: /api/v1/.*
   script: graph.app
 
 - url: /testJSON\.html

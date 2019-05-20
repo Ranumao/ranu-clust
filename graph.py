@@ -155,6 +155,11 @@ def d3_json(globself, G, group=None):
 def getFromId():
     return MainHandler().get(request)
 
+    
+@app.route('/api/v1/restgraph')
+def getAll():
+    return json.dumps([p.to_dict() for p in DsGraph.query().fetch()])
+
 
 class MainHandler(webapp2.RequestHandler):
 

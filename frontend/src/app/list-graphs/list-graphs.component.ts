@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { RestService } from '../rest.service';
 
 @Component({
   selector: 'app-list-graphs',
@@ -6,10 +7,22 @@ import { Component, OnInit } from '@angular/core';
   styleUrls: ['./list-graphs.component.less']
 })
 export class ListGraphsComponent implements OnInit {
+  Graphs: any = [];
+  constructor(public restApi: RestService) {}
 
-  constructor() { }
+  ngOnInit() {}
 
-  ngOnInit() {
+  loadEmployees() {
+    return this.restApi.getGraphs().subscribe((data: {}) => {
+      this.Graphs = data;
+    });
   }
 
+  deleteEmployee(id) {
+    if (window.confirm('Are you sure, you want to delete?')){
+    // this.restApi.deleteEmployee(id).subscribe(data => {
+    this.loadEmployees()
+    // })
+    }
+  }
 }
