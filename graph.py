@@ -7,6 +7,8 @@ import networkx as nx
 from pprint import pformat
 import json
 import webapp2
+import random
+from main import testGraph
 # from networkx.readwrite import d3_js
 
 from google.appengine.ext import ndb
@@ -155,10 +157,31 @@ def d3_json(globself, G, group=None):
 def getFromId():
     return MainHandler().get(request)
 
+@app.route('/api/v1/graph/addTestGraph')
+def addTestGraph():
+    dsg = DsGraph()
     
+    G = basicGraph()
+    #string2Graph(self, request.form["links"])
+
+    dsg.name = str(random.randint(100,500))
+    dsg.pickled = G
+    dsg.attributes = None
+
+    dsg.put()
+    return "Added!"
+
+
 @app.route('/api/v1/restgraph')
 def getAll():
-    return json.dumps([p.to_dict() for p in DsGraph.query().fetch()])
+    return json.dumps([dsgToJson(p) for p in DsGraph.query().fetch()])
+
+
+def dsgToJson(dsg):
+    obj = {}
+    obj['name'] = dsg.name
+    return obj
+
 
 
 class MainHandler(webapp2.RequestHandler):

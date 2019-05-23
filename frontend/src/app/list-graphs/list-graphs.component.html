@@ -3,6 +3,9 @@
 </p>
 
 
-<tr *ngFor="let graph of Graphs">
-  <td>{{graph.name}}</td>
-</tr>
+<ul *ngFor="let graph of Graphs">
+  <li><a [routerLink]="['/viewGraph', graph.name]">{{graph.name}}</a></li>
+</ul>
+
+
+<span>Add test graph</span>

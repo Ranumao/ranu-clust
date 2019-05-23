@@ -7,7 +7,7 @@ import {
 import { Observable, of } from "rxjs";
 import { map, catchError, tap } from "rxjs/operators";
 
-const endpoint = "http://localhost:3000/api/v1/";
+const endpoint = "http://localhost:5000/api/v1/";
 const httpOptions = {
   headers: new HttpHeaders({
     "Content-Type": "application/json"
@@ -27,6 +27,10 @@ export class RestService {
 
   getGraphs(): Observable<any> {
     return this.http.get(endpoint + "restgraph").pipe(map(this.extractData));
+  }
+
+  addTestGraph(): void {
+    this.http.get(endpoint + "graph/addTestGraph");
   }
 
   private handleError<T>(operation = "operation", result?: T) {

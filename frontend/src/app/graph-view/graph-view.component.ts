@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+
 import * as d3 from 'd3';
 
 @Component({
@@ -8,11 +10,12 @@ import * as d3 from 'd3';
 })
 export class GraphViewComponent implements OnInit {
   public title = 'RanuClust';
+  private sub: any;
+  public key: String;
 
-  constructor() {
+
+  constructor(private route: ActivatedRoute) {
     //init() {
-
-
 
     /*function MyController($scope, $http) {
 
@@ -41,7 +44,7 @@ export class GraphViewComponent implements OnInit {
       let graph;
       const req = new XMLHttpRequest();
       req.overrideMimeType('application/json');
-      req.open('GET', 'graph.json?graph_key=abc', true);
+      req.open('GET', 'graph.json?graph_key='+this.key, true);
       const target = this;
       req.onload = function() {
         parseJSON(req, 'graph.json?graph_key=abc');
@@ -209,5 +212,9 @@ export class GraphViewComponent implements OnInit {
       }
   }
 
-  ngOnInit() {}
+  ngOnInit() {
+    this.sub = this.route.params.subscribe(params => {
+      this.key = params['graphKey'];
+    });
+  }
 }
