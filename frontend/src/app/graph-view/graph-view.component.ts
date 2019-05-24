@@ -80,6 +80,7 @@ export class GraphViewComponent implements OnInit {
             .enter()
             .append('line')
             .attr('class', 'link')
+            .style('stroke', "black")
             .style('stroke-width', function(d: any) {
               return d.value; /*Math.sqrt(d.value);*/
             });

@@ -8,6 +8,9 @@ from pprint import pformat
 import json
 import webapp2
 import random
+import inspect
+import sys
+import logging
 from main import testGraph
 # from networkx.readwrite import d3_js
 
@@ -47,7 +50,7 @@ def condensedGraph(G):
         name = ""
         for node in dicmod:
             if dicmod[node] == nod:
-                name = name + node + ","
+                name = str(name) + str(node) + ","
         for nod2 in dicmod:
             if dicmod[nod2] == nod:
                 dicmodnames[nod2] = name
@@ -174,7 +177,20 @@ def addTestGraph():
 
 @app.route('/api/v1/restgraph')
 def getAll():
-    return json.dumps([dsgToJson(p) for p in DsGraph.query().fetch()])
+    tab = []
+    #json.dumps([dsgToJson(p) for p in DsGraph.query().fetch()])
+    for p in DsGraph.query().fetch():
+        tab.append(dsgToJson(p))
+
+    for generator in inspect.getmembers(nx.generators):
+        
+        try:
+            print generator
+            tab.append({'name':generator[0]})
+        except:
+            print "exception"
+
+    return json.dumps(tab)
 
 
 def dsgToJson(dsg):
@@ -194,17 +210,35 @@ class MainHandler(webapp2.RequestHandler):
         g = None
         key = request.args['graph_key']
 
-        print key
+        logging.info(key)
 
         if key != "":
-            try:
-                pickled_graph = storedGraph(key)
-                # dsg.pickled = pickle.dumps(graph.basicGraph())
-                g = pickled_graph[0].pickled
-                # g.add_node(key)
-            except:
-                g = basicGraph()
+            method_to_call = getattr(nx.generators, key)
+            logging.info(method_to_call)
+            if inspect.isfunction(method_to_call):
+                #method_to_call = getattr(nx.generators, key)
+                try:
+                    g = method_to_call()
+                except:
+                    try:
+                        g = method_to_call(6)
+                    except:
+                        g = method_to_call(5, 7)
+                    
+                logging.info( "introspection")
+            else:
+                logging.info( "not introspection")
+                try:
+                    pickled_graph = storedGraph(key)
+                    # dsg.pickled = pickle.dumps(graph.basicGraph())
+                    g = pickled_graph[0].pickled
+                    # g.add_node(key)
+                except:
+                    return "a"
+                    g = basicGraph()
         else:
+            return "b"
+            print "not introspection third"
             g = basicGraph()
             # g.add_node("BasicGraphWWWW")
 
@@ -222,7 +256,9 @@ class MainHandler(webapp2.RequestHandler):
         # self.response.write("\n")
         # self.response.write(json.dumps(d3_json(globself,g,group="group")))
 
-        return json.dumps(d3_json(globself, condensedGraph(g)))
+        #return json.dumps(d3_json(globself, condensedGraph(g)))
+        return json.dumps(d3_json(globself, g))
+
 
 # app = webapp2.WSGIApplication([
 #    ('/.*', MainHandler)

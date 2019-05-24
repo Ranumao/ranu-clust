@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { RestService } from '../rest.service';
 
+
 @Component({
   selector: 'app-list-graphs',
   templateUrl: './list-graphs.component.html',
@@ -10,7 +11,9 @@ export class ListGraphsComponent implements OnInit {
   Graphs: any = [];
   constructor(public restApi: RestService) {}
 
-  ngOnInit() {}
+  ngOnInit() {
+      this.loadEmployees();
+  }
 
   loadEmployees() {
     return this.restApi.getGraphs().subscribe((data: {}) => {
