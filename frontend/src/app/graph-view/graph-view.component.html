@@ -4,7 +4,7 @@
     Welcome to {{ key }}!
   </h1>
 </div>
-
+<a [routerLink]="['/editGraph', key]">Edit graph</a>
 
 <a href="/?graph_key=abc&method=2ml">2modLouvain</a> - <a href="/?graph_key=abc&method=louvain">Louvain</a><br><p><a href="/">Defaut</a> <a href="/?graph_key=David">David</a></p><br><a href="modifyAreas?graph_key=abc">Modify graph</a> <a href="graph.json?graph_key=abc">JSON</a> <a href="canvas.html">Only attributes clustering</a>
     <!--<form target="/" method="post">

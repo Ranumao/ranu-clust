@@ -1,39 +1,50 @@
-import { Injectable } from "@angular/core";
+import { Injectable } from '@angular/core';
 import {
   HttpClient,
   HttpHeaders,
   HttpErrorResponse
-} from "@angular/common/http";
-import { Observable, of } from "rxjs";
-import { map, catchError, tap } from "rxjs/operators";
+} from '@angular/common/http';
+import { Observable, of } from 'rxjs';
+import { map, catchError, tap } from 'rxjs/operators';
+import { Graph } from './shared/graph';
 
-const endpoint = "http://localhost:5000/api/v1/";
+const endpoint = 'http://localhost:5000/api/v1/';
 const httpOptions = {
   headers: new HttpHeaders({
-    "Content-Type": "application/json"
+    'Content-Type': 'application/json'
   })
 };
 
 @Injectable({
-  providedIn: "root"
+  providedIn: 'root'
 })
 export class RestService {
   constructor(private http: HttpClient) {}
 
   private extractData(res: Response) {
-    let body = res;
+    const body = res;
     return body || {};
   }
 
+  private extractData2(res: Graph) {
+    const body = res;
+    return Graph.decode(body);
+  }
+
   getGraphs(): Observable<any> {
-    return this.http.get(endpoint + "restgraph").pipe(map(this.extractData));
+    return this.http.get(endpoint + 'restgraph').pipe(map(this.extractData));
+  }
+
+  getGraph(key: string): Observable<Graph> {
+    //this.graph = Graph.decode(JSON.parse(req.responseText));
+    return this.http.get(/*endpoint +*/ 'graph.json?graph_key=' + key).pipe(map(this.extractData2));
   }
 
   addTestGraph(): void {
-    this.http.get(endpoint + "graph/addTestGraph");
+    this.http.get(endpoint + 'graph/addTestGraph');
   }
 
-  private handleError<T>(operation = "operation", result?: T) {
+  private handleError<T>(operation = 'operation', result?: T) {
     return (error: any): Observable<T> => {
       // TODO: send the error to remote logging infrastructure
       console.error(error); // log to console instead

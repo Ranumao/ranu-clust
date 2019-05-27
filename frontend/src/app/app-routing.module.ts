@@ -9,7 +9,7 @@ const routes: Routes = [
   { path: '', component: GraphViewComponent },
   { path: 'viewGraph/:graphKey', component: GraphViewComponent },
   { path: 'listGraphs', component: ListGraphsComponent },
-  { path: 'editGraph', component: EditGraphComponent },
+  { path: 'editGraph/:graphKey', component: EditGraphComponent },
   { path: 'about', component: AboutComponent }
 
 ];

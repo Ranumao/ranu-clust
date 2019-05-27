@@ -1,18 +1,13 @@
-<p>
-  edit-graph-component works!
-</p>
-
 
 <a href="/?graph_key=key">Back</a><br>
 
 
-<h1>Modifying the graph</h1>
+<h1>Modifying the graph {{ key }}</h1>
 <form method="post" target="modifyAreas.html">
 Links / weight<br>
 
 <input type="text" name="graphkey" ng-value=key><br>
-<textarea name="links">blabla
-</textarea>
+<textarea name="links">{{ links }}</textarea>
 
 <p>
 <input type="submit">
@@ -25,11 +20,7 @@ Attributes<br>
 
 <input type="text" name="graphkey" value=key><br>
 
-<textarea name="attribs">
-
-
-
-</textarea>
+<textarea name="attribs">{{ nodes }}</textarea>
 <p>
 <input type="submit">
 
