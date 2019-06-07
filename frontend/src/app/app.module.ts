@@ -8,6 +8,8 @@ import { EditGraphComponent } from './edit-graph/edit-graph.component';
 import { GraphViewComponent } from './graph-view/graph-view.component';
 import { ListGraphsComponent } from './list-graphs/list-graphs.component';
 import { AboutComponent } from './about/about.component';
+import { AgGridModule } from 'ag-grid-angular';
+
 
 @NgModule({
   declarations: [
@@ -20,6 +22,7 @@ import { AboutComponent } from './about/about.component';
   imports: [
     BrowserModule,
     AppRoutingModule,
+    AgGridModule.withComponents([]),
     HttpClientModule
   ],
   providers: [],

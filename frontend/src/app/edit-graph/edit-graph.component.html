@@ -3,26 +3,44 @@
 
 
 <h1>Modifying the graph {{ key }}</h1>
-<form method="post" target="modifyAreas.html">
-Links / weight<br>
+<!--form method="post" target="modifyAreas.html">
+    Links / weight<br>
 
-<input type="text" name="graphkey" ng-value=key><br>
-<textarea name="links">{{ links }}</textarea>
+    <input type="text" name="graphkey" ng-value=key><br>
+    <textarea name="links">{{ links }}</textarea>
 
-<p>
-<input type="submit">
+    <p>
+    <input type="submit">
 </form>
 
 <p>
 <form method="post" target="modifyAreas.html">
 
-Attributes<br>
+    Attributes<br>
 
-<input type="text" name="graphkey" value=key><br>
+    <input type="text" name="graphkey" value=key><br>
 
-<textarea name="attribs">{{ nodes }}</textarea>
-<p>
-<input type="submit">
+    <textarea name="attribs">{{ nodes }}</textarea>
+    <p>
+    <input type="submit">
+
+</form-->
 
 
-</form>
+<h2>Links / weight</h2>
+<ag-grid-angular
+    style="width: 500px; height: 500px;"
+    class="ag-theme-balham"
+    [rowData]="nodes"
+    [columnDefs]="columnDefs2"
+    >
+</ag-grid-angular>
+
+<h2>Attributes</h2>
+<ag-grid-angular
+    style="width: 500px; height: 500px;"
+    class="ag-theme-balham"
+    [rowData]="links"
+    [columnDefs]="columnDefs"
+    >
+</ag-grid-angular>
