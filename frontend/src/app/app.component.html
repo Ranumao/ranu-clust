@@ -1,7 +1,16 @@
 <nav class="navbar navbar-expand navbar-light bg-light">
     <a class="navbar-brand" href="#">Ranuclust</a>
-  <a class="nav-item" routerLink="/listGraphs">List graphs</a>
-  <a class="nav-item" routerLink="/">View graph</a>
-  <a class="nav-item" routerLink="/about">About</a>
+    <ul class="navbar-nav mr-auto mt-2 mt-lg-0">
+    <li class="nav-item">
+  <a class="nav-link" routerLink="/listGraphs">List graphs</a>
+</li>
+  <li class="nav-item">
+  <a class="nav-link" routerLink="/">View graph</a>
+</li>
+  <li class="nav-item">
+    <a class="nav-link" routerLink="/about">About</a>
+  </li>
+  </ul>
 </nav>
 <router-outlet></router-outlet>
+<notifier-container></notifier-container>

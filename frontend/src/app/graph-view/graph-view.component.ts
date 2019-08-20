@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { NotifierService } from 'angular-notifier';
+
 
 import * as d3 from 'd3';
 import { Graph } from '../shared/graph';
@@ -11,6 +13,8 @@ import { Graph } from '../shared/graph';
 })
 export class GraphViewComponent implements OnInit {
   public title = 'RanuClust';
+
+  private notifier: NotifierService;
   private sub: any;
   public key: string;
   public graph: Graph;
@@ -19,8 +23,9 @@ export class GraphViewComponent implements OnInit {
   svg: d3.Selection<SVGSVGElement, {}, HTMLElement, any>;
   color: any;
 
-  constructor(private route: ActivatedRoute) {
-
+  constructor(private route: ActivatedRoute,
+              notifier: NotifierService) {
+    this.notifier = notifier;
   }
 
   ngAfterContentInit() {
@@ -41,14 +46,17 @@ export class GraphViewComponent implements OnInit {
     req.overrideMimeType('application/json');
     req.open('GET', '/api/v1/graph?graph_key=' + this.key, true);
     const target = this;
-    req.onload = function() {
-      self.parseJSON(req, 'graph.json?graph_key='+self.key);
+    req.onload = () => {
+      self.parseJSON(req, 'graph.json?graph_key=' + self.key);
       };
     req.send(null);
   }
 
-  parseJSON(req, url) {
+  parseJSON(req: XMLHttpRequest, url: string) {
     const self = this;
+    if (req.status !== 200) {
+      this.notifier.notify('error', req.responseText);
+    }
     if (req.status === 200) {
 
       this.graph = Graph.decode(JSON.parse(req.responseText));
@@ -74,7 +82,7 @@ export class GraphViewComponent implements OnInit {
         .append('line')
         .attr('class', 'link')
         .style('stroke', 'black')
-        .style('stroke-width', function(d: any) {
+        .style('stroke-width', (d: any) => {
           return d.value; /*Math.sqrt(d.value);*/
         });
 
@@ -85,7 +93,7 @@ export class GraphViewComponent implements OnInit {
         .append('circle')
         .attr('class', 'node')
         .attr('r', 5)
-        .style('fill', function(d: any) {
+        .style('fill', (d: any) => {
           return self.color[d.group];
         })
         .call(d3.drag);
@@ -96,11 +104,11 @@ export class GraphViewComponent implements OnInit {
       // var node = svg.selectAll(".node").data(graph.nodes)
       //  .enter()
 
-      node.append('title').text(function(d: any) {
+      node.append('title').text((d: any) => {
         return d.label;
       });
 
-      node.append('text').text(function(d: any) {
+      node.append('text').text((d: any) => {
         return d.label;
       });
 
@@ -111,7 +119,7 @@ export class GraphViewComponent implements OnInit {
         .append('text')
         .attr('class', 'label')
         .attr('fill', 'black')
-        .text(function(d: any) {
+        .text((d: any) => {
           return d.label;
         });
 
@@ -155,7 +163,8 @@ export class GraphViewComponent implements OnInit {
                             y2 = y2 + 1;
                             }
 
-                        return "M" + x1 + "," + y1 + "A" + drx + "," + dry + " " + xRotation + "," + largeArc + "," + sweep + " " + x2 + "," + y2;
+                        return "M" + x1 + "," + y1 + "A" + drx + "," + dry +
+                         " " + xRotation + "," + largeArc + "," + sweep + " " + x2 + "," + y2;
                     });
 
                     node.attr("transform", function(d) { return "translate(" + d.x + "," + d.y + ")"; });
@@ -163,30 +172,30 @@ export class GraphViewComponent implements OnInit {
 
       // force.on("tick", tick);
 
-      force.on('tick', function() {
+      force.on('tick', () => {
         link
-          .attr('x1', function(d: any) {
+          .attr('x1', (d: any) => {
             return d.source.x;
           })
-          .attr('y1', function(d: any) {
+          .attr('y1', (d: any) => {
             return d.source.y;
           })
-          .attr('x2', function(d: any) {
+          .attr('x2', (d: any) => {
             return d.target.x;
           })
-          .attr('y2', function(d: any) {
+          .attr('y2', (d: any) => {
             return d.target.y;
           });
 
         node
-          .attr('cx', function(d: any) {
+          .attr('cx', (d: any) => {
             return d.x;
           })
-          .attr('cy', function(d: any) {
+          .attr('cy', (d: any) => {
             return d.y;
           });
 
-        texts.attr('transform', function(d: any) {
+        texts.attr('transform', (d: any) => {
           return 'translate(' + d.x + ',' + d.y + ')';
         });
       });

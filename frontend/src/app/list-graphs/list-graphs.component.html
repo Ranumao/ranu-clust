@@ -1,11 +1,12 @@
-<p>
-  Da liste
-</p>
+<h2>
+  La liste
+</h2>
 
+<span>Add test graph</span>
+<input name="searchText" [(ngModel)]="searchText" placeholder="Search.." class="advancedSearchTextbox">
 
-<ul *ngFor="let graph of Graphs">
-  <li><a [routerLink]="['/viewGraph', graph.name]">{{graph.name}}</a></li>
+<ul class="list-group">
+  <li class="list-group-item" *ngFor="let graph of Graphs | filter : searchText"><a [routerLink]="['/viewGraph', graph.name]">{{graph.name}}</a></li>
 </ul>
 
 
-<span>Add test graph</span>

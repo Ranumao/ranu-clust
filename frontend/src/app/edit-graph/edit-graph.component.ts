@@ -15,22 +15,26 @@ export class EditGraphComponent implements OnInit {
 
 
   columnDefs = [
-    {headerName: 'Source', field: 'source' },
-    {headerName: 'Target', field: 'target' },
-    {headerName: 'Value', field: 'value'}
+    {headerName: 'Source', field: 'source', editable: true },
+    {headerName: 'Target', field: 'target', editable: true },
+    {headerName: 'Value', field: 'value', editable: true}
   ];
 
   columnDefs2 = [
-    {headerName: 'Label', field: 'label' },
-    {headerName: 'Name', field: 'name' }
+    {headerName: 'Label', field: 'label', editable: true },
+    {headerName: 'Name', field: 'name', editable: true }
     //{headerName: 'Value', field: 'value'}
   ];
 
-  rowData = [
+  defaultColDef = {
+    editable: true,
+    resizable: true
+  };
+  /*rowData = [
       { make: 'Toyota', model: 'Celica', price: 35000 },
       { make: 'Ford', model: 'Mondeo', price: 32000 },
       { make: 'Porsche', model: 'Boxter', price: 72000 }
-  ];
+  ];*/
 
 
   constructor(private route: ActivatedRoute,
@@ -45,6 +49,12 @@ export class EditGraphComponent implements OnInit {
         this.nodes = graph.nodes; //.map(node => node.label + ' ' + node.name).join('\n');
         this.links = graph.links; //.map(link => link.source + ' ' + link.target + ' ' + link.value).join('\n');
       });
+    });
+  }
+
+  saveGraph() {
+    this.restService.putGraph(this.key, {nodes:this.nodes, links:this.links}).subscribe(params => {
+      console.log(params);
     });
   }
 

@@ -1,4 +1,5 @@
 import { BrowserModule } from '@angular/platform-browser';
+import { FormsModule } from '@angular/forms';
 import { HttpClientModule } from '@angular/common/http';
 import { NgModule } from '@angular/core';
 
@@ -9,6 +10,9 @@ import { GraphViewComponent } from './graph-view/graph-view.component';
 import { ListGraphsComponent } from './list-graphs/list-graphs.component';
 import { AboutComponent } from './about/about.component';
 import { AgGridModule } from 'ag-grid-angular';
+import { NotifierModule } from 'angular-notifier';
+import { FilterPipe } from './shared/pipes/pipe';
+
 
 
 @NgModule({
@@ -17,13 +21,16 @@ import { AgGridModule } from 'ag-grid-angular';
     EditGraphComponent,
     GraphViewComponent,
     ListGraphsComponent,
-    AboutComponent
+    AboutComponent,
+    FilterPipe
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     AgGridModule.withComponents([]),
-    HttpClientModule
+    FormsModule,
+    HttpClientModule,
+    NotifierModule
   ],
   providers: [],
   bootstrap: [AppComponent]

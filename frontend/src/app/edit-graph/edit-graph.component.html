@@ -1,6 +1,10 @@
-
-<a href="/?graph_key=key">Back</a><br>
-
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/listGraphs">List</a></li>
+    <li class="breadcrumb-item"><a href="/?graph_key=key">{{ key }}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Edition</li>
+  </ol>
+</nav>
 
 <h1>Modifying the graph {{ key }}</h1>
 <!--form method="post" target="modifyAreas.html">
@@ -33,6 +37,7 @@
     class="ag-theme-balham"
     [rowData]="nodes"
     [columnDefs]="columnDefs2"
+    [defaultColDef]="defaultColDef"
     >
 </ag-grid-angular>
 
@@ -42,5 +47,8 @@
     class="ag-theme-balham"
     [rowData]="links"
     [columnDefs]="columnDefs"
+    [defaultColDef]="defaultColDef"
     >
 </ag-grid-angular>
+
+<span (click)="saveGraph()">Save graph</span>

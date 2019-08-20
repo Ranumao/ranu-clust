@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { RestService } from '../rest.service';
+import { FilterPipe } from '../shared/pipes/pipe';
+
 
 
 @Component({
