@@ -22,6 +22,7 @@
     "@angular/router": "^7.2.15",
     "ag-grid-angular": "^21.0.0",
     "ag-grid-community": "^21.0.0",
+    "bootstrap": "^4.3.1",
     "core-js": "^2.6.9",
     "d3": "^5.9.2",
     "rxjs": "~6.3.3",

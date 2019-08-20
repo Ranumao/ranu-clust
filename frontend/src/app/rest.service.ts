@@ -8,7 +8,7 @@ import { Observable, of } from 'rxjs';
 import { map, catchError, tap } from 'rxjs/operators';
 import { Graph } from './shared/graph';
 
-const endpoint = 'http://localhost:5000/api/v1/';
+const endpoint = '/api/v1/';
 const httpOptions = {
   headers: new HttpHeaders({
     'Content-Type': 'application/json'
@@ -20,6 +20,13 @@ const httpOptions = {
 })
 export class RestService {
   constructor(private http: HttpClient) {}
+
+  httpOptions = {
+    headers: new HttpHeaders({
+      'Content-Type': 'application/json',
+      Authorization: 'my-auth-token'
+    })
+  };
 
   private extractData(res: Response) {
     const body = res;
@@ -36,8 +43,16 @@ export class RestService {
   }
 
   getGraph(key: string): Observable<Graph> {
-    //this.graph = Graph.decode(JSON.parse(req.responseText));
-    return this.http.get(/*endpoint +*/ 'graph.json?graph_key=' + key).pipe(map(this.extractData2));
+    // this.graph = Graph.decode(JSON.parse(req.responseText));
+    return this.http
+      .get(endpoint + 'graph?graph_key=' + key)
+      .pipe(map(this.extractData2));
+  }
+
+  putGraph(key: string, body: any) {
+    return this.http
+      .post(endpoint + 'restgraph/' + key, body, httpOptions)
+      .pipe(map(this.extractData2));
   }
 
   addTestGraph(): void {

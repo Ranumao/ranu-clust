@@ -1,5 +1,5 @@
 export class Node {
   group: any;
-  label: String;
-  name: String;
+  label: string;
+  name: string;
 }

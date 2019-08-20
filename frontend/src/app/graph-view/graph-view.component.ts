@@ -39,7 +39,7 @@ export class GraphViewComponent implements OnInit {
     // let graph;
     const req = new XMLHttpRequest();
     req.overrideMimeType('application/json');
-    req.open('GET', 'graph.json?graph_key=' + this.key, true);
+    req.open('GET', '/api/v1/graph?graph_key=' + this.key, true);
     const target = this;
     req.onload = function() {
       self.parseJSON(req, 'graph.json?graph_key='+self.key);

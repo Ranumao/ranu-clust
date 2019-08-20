@@ -156,7 +156,7 @@ def d3_json(globself, G, group=None):
     return graph_json
 
 
-@app.route('/graph.json')
+@app.route('/api/v1/graph')
 def getFromId():
     return MainHandler().get(request)
 
@@ -174,6 +174,20 @@ def addTestGraph():
     dsg.put()
     return "Added!"
 
+@app.route('/api/v1/restgraph/<graphname>', methods=['POST'])
+def saveGraph(graphname):
+    if request.method == 'POST':
+        reqJson = request.get_json()
+        print reqJson
+    else:
+        reqJson = request.get_json()
+        print reqJson
+    return "RETOUR "+graphname
+
+@app.route('/api/v1/restgraph/<graphname>', methods=['DELETE'])
+def deleteGraph(graphname):
+    #sandy = key.get()
+    return "RETOUR "+graphname
 
 @app.route('/api/v1/restgraph')
 def getAll():
