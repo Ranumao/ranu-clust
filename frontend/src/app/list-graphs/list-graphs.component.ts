@@ -11,6 +11,8 @@ import { FilterPipe } from '../shared/pipes/pipe';
 })
 export class ListGraphsComponent implements OnInit {
   Graphs: any = [];
+  graphsInLibrary: any = [];
+
   constructor(public restApi: RestService) {}
 
   ngOnInit() {
@@ -18,8 +20,12 @@ export class ListGraphsComponent implements OnInit {
   }
 
   loadEmployees() {
-    return this.restApi.getGraphs().subscribe((data: {}) => {
+    this.restApi.getGraphs().subscribe((data: {}) => {
       this.Graphs = data;
+    });
+
+    return this.restApi.getGraphsInLibrary().subscribe((data: {}) => {
+      this.graphsInLibrary = data;
     });
   }
 

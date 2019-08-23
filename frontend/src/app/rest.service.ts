@@ -47,7 +47,18 @@ export class RestService {
     return this.http.get(endpoint + 'restgraph').pipe(map(this.extractData));
   }
 
+  getGraphsInLibrary(): Observable<any> {
+    return this.http.get(endpoint + 'libraryGraph').pipe(map(this.extractData));
+  }
+
   getGraph(key: string): Observable<Graph> {
+    // this.graph = Graph.decode(JSON.parse(req.responseText));
+    return this.http
+      .get(endpoint + 'graph?graph_key=' + key)
+      .pipe(map(this.extractData2));
+  }
+
+  getGraphFromLibrary(key: string): Observable<Graph> {
     // this.graph = Graph.decode(JSON.parse(req.responseText));
     return this.http
       .get(endpoint + 'graph?graph_key=' + key)

@@ -28,11 +28,10 @@ class DsGraph(ndb.Model):
     attributes = ndb.PickleProperty()
 
 
-def storedGraph(key):
-    # greetings_query = Greeting.query(ancestor=guestbook_key(guestbook_name)).order(-Greeting.date)
-    # greetings_query = DsGraph.query()
-    # greetings = greetings_query.fetch(10)
-    return [{"pickled": basicGraph()}]
+def storedGraph(keyUrl):
+    #greetings_query = DsGraph.query(ancestor=guestbook_key(guestbook_name)).order(-Greeting.date)
+    entity_key = ndb.Key(urlsafe=keyUrl)
+    return entity_key.get()
 
 
 def condensedGraph(G):
@@ -210,6 +209,23 @@ def getAll():
     for p in DsGraph.query().fetch():
         tab.append(dsgToJson(p))
 
+    # for generator in inspect.getmembers(nx.generators):
+    #     try:
+    #         print generator
+    #         tab.append({'name':generator[0]})
+    #     except:
+    #         print "exception"
+
+    return json.dumps(tab)
+
+
+@app.route('/api/v1/libraryGraph')
+def getAllGraphsInLibrary():
+    tab = []
+    #json.dumps([dsgToJson(p) for p in DsGraph.query().fetch()])
+    # for p in DsGraph.query().fetch():
+    #     tab.append(dsgToJson(p))
+
     for generator in inspect.getmembers(nx.generators):
         try:
             print generator
@@ -260,14 +276,14 @@ class MainHandler(webapp2.RequestHandler):
                     logging.info( "introspection")
             else:
                 logging.info( "not introspection")
-                try:
-                    pickled_graph = storedGraph(key)
-                    # dsg.pickled = pickle.dumps(graph.basicGraph())
-                    g = pickled_graph[0]["pickled"]
-                    # g.add_node(key)
-                except:
-                    #response.status_int = 500
-                    return (json.dumps({'error': "Could not get "+key}), 500)
+                #try:
+                pickled_graph = storedGraph(key)
+                # dsg.pickled = pickle.dumps(graph.basicGraph())
+                g = pickled_graph.pickled
+                # g.add_node(key)
+                #except:
+                #response.status_int = 500
+                #return (json.dumps({'error': "Could not get "+key}), 500)
                 
         else:
             return (json.dumps({'error':"key is empty"}), 500)
@@ -276,7 +292,7 @@ class MainHandler(webapp2.RequestHandler):
         # self.response.write(pformat(g.node["Coucou"]))
         # data = json_graph.node_link_data(g)
 
-        dicmod = community.best_partition(g)
+        dicmod = community.best_partition(g.to_undirected())
         # self.response.write(pformat(dicmod))
         # self.response.write(g.node["Lyna"])
         # self.response.write(pformat(g.node))
