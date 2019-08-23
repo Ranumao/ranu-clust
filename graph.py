@@ -32,8 +32,7 @@ def storedGraph(key):
     # greetings_query = Greeting.query(ancestor=guestbook_key(guestbook_name)).order(-Greeting.date)
     # greetings_query = DsGraph.query()
     # greetings = greetings_query.fetch(10)
-
-    return basicGraph()
+    return [{"pickled": basicGraph()}]
 
 
 def condensedGraph(G):
@@ -177,17 +176,32 @@ def addTestGraph():
 @app.route('/api/v1/restgraph/<graphname>', methods=['POST'])
 def saveGraph(graphname):
     if request.method == 'POST':
+        dsg = DsGraph()
+        G = nx.Graph()
+
+        for link in request.json["links"]:
+            #G.add_node("Coucou")
+            G.add_edge(link["source"], link["target"], weight=1)
+        dsg.name = graphname+"_perso"
+        dsg.pickled = G
+        dsg.attributes = None
+        dsg.put()
+
+
+
+
         reqJson = request.get_json()
         print reqJson
     else:
         reqJson = request.get_json()
         print reqJson
-    return "RETOUR "+graphname
+    return (json.dumps({"message": graphname+" saved" }), 200)
 
-@app.route('/api/v1/restgraph/<graphname>', methods=['DELETE'])
-def deleteGraph(graphname):
-    #sandy = key.get()
-    return "RETOUR "+graphname
+@app.route('/api/v1/restgraph/<keyUrl>', methods=['DELETE'])
+def deleteGraph(keyUrl):
+    entity_key = ndb.Key(urlsafe=keyUrl)
+    entity_key.delete()
+    return (json.dumps({"message": keyUrl+" deleted" }), 200)
 
 @app.route('/api/v1/restgraph')
 def getAll():
@@ -197,7 +211,6 @@ def getAll():
         tab.append(dsgToJson(p))
 
     for generator in inspect.getmembers(nx.generators):
-        
         try:
             print generator
             tab.append({'name':generator[0]})
@@ -210,6 +223,8 @@ def getAll():
 def dsgToJson(dsg):
     obj = {}
     obj['name'] = dsg.name
+    obj['keyUrl'] = dsg.key.urlsafe()
+    
     return obj
 
 
@@ -227,33 +242,35 @@ class MainHandler(webapp2.RequestHandler):
         logging.info(key)
 
         if key != "":
-            method_to_call = getattr(nx.generators, key)
-            logging.info(method_to_call)
-            if inspect.isfunction(method_to_call):
-                #method_to_call = getattr(nx.generators, key)
-                try:
-                    g = method_to_call()
-                except:
+            if hasattr(nx.generators, key):
+                method_to_call = getattr(nx.generators, key)
+                logging.info(method_to_call)
+                if inspect.isfunction(method_to_call):
+                    #method_to_call = getattr(nx.generators, key)
                     try:
-                        g = method_to_call(6)
+                        g = method_to_call()
                     except:
-                        g = method_to_call(5, 7)
-                    
-                logging.info( "introspection")
+                        try:
+                            g = method_to_call(6)
+                        except:
+                            try:
+                                g = method_to_call(5, 7)
+                            except:
+                                return (json.dumps({'error': key+" arguments pas trouves"}), 500)
+                    logging.info( "introspection")
             else:
                 logging.info( "not introspection")
                 try:
                     pickled_graph = storedGraph(key)
                     # dsg.pickled = pickle.dumps(graph.basicGraph())
-                    g = pickled_graph[0].pickled
+                    g = pickled_graph[0]["pickled"]
                     # g.add_node(key)
                 except:
-                    return "a"
-                    g = basicGraph()
+                    #response.status_int = 500
+                    return (json.dumps({'error': "Could not get "+key}), 500)
+                
         else:
-            return "b"
-            print "not introspection third"
-            g = basicGraph()
+            return (json.dumps({'error':"key is empty"}), 500)
             # g.add_node("BasicGraphWWWW")
 
         # self.response.write(pformat(g.node["Coucou"]))

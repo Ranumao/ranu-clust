@@ -28,6 +28,11 @@ export class RestService {
     })
   };
 
+  deleteGraph(key: string): Observable<any> {
+    return this.http.delete(endpoint + 'restgraph/' + key);
+    // .pipe(map(this.extractData));
+  }
+
   private extractData(res: Response) {
     const body = res;
     return body || {};

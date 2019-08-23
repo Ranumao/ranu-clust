@@ -55,7 +55,7 @@ export class GraphViewComponent implements OnInit {
   parseJSON(req: XMLHttpRequest, url: string) {
     const self = this;
     if (req.status !== 200) {
-      this.notifier.notify('error', req.responseText);
+      this.notifier.notify('error', JSON.parse(req.responseText).error);
     }
     if (req.status === 200) {
 

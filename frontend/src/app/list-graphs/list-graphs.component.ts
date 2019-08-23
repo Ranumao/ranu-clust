@@ -23,11 +23,11 @@ export class ListGraphsComponent implements OnInit {
     });
   }
 
-  deleteEmployee(id) {
-    if (window.confirm('Are you sure, you want to delete?')){
-    // this.restApi.deleteEmployee(id).subscribe(data => {
-    this.loadEmployees()
-    // })
+  deleteGraph(id) {
+    if (window.confirm('Are you sure, you want to delete?')) {
+      this.restApi.deleteGraph(id).subscribe((data: {}) => {
+        this.loadEmployees();
+      });
     }
   }
 }
