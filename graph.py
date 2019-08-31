@@ -18,6 +18,7 @@ from google.appengine.ext import ndb
 
 import pickle
 import community
+import louvainPara
 
 app = Flask(__name__)
 
@@ -180,14 +181,11 @@ def saveGraph(graphname):
 
         for link in request.json["links"]:
             #G.add_node("Coucou")
-            G.add_edge(link["source"], link["target"], weight=1)
-        dsg.name = graphname+"_perso"
+            G.add_edge(link["source"], link["target"], weight=int(link["value"]))
+        dsg.name = graphname
         dsg.pickled = G
         dsg.attributes = None
         dsg.put()
-
-
-
 
         reqJson = request.get_json()
         print reqJson
@@ -229,7 +227,7 @@ def getAllGraphsInLibrary():
     for generator in inspect.getmembers(nx.generators):
         try:
             print generator
-            tab.append({'name':generator[0]})
+            tab.append({'name': generator[0], 'help': generator[1].__doc__})
         except:
             print "exception"
 
@@ -254,11 +252,12 @@ class MainHandler(webapp2.RequestHandler):
         globself = self
         g = None
         key = request.args['graph_key']
-
+        clusteringMethod = request.args['method']
         logging.info(key)
 
         if key != "":
             if hasattr(nx.generators, key):
+                graphName = key
                 method_to_call = getattr(nx.generators, key)
                 logging.info(method_to_call)
                 if inspect.isfunction(method_to_call):
@@ -280,6 +279,7 @@ class MainHandler(webapp2.RequestHandler):
                 pickled_graph = storedGraph(key)
                 # dsg.pickled = pickle.dumps(graph.basicGraph())
                 g = pickled_graph.pickled
+                graphName = pickled_graph.name
                 # g.add_node(key)
                 #except:
                 #response.status_int = 500
@@ -292,11 +292,18 @@ class MainHandler(webapp2.RequestHandler):
         # self.response.write(pformat(g.node["Coucou"]))
         # data = json_graph.node_link_data(g)
 
-        dicmod = community.best_partition(g.to_undirected())
         # self.response.write(pformat(dicmod))
         # self.response.write(g.node["Lyna"])
         # self.response.write(pformat(g.node))
-        nx.set_node_attributes(g, 'group', dicmod)
+
+        if clusteringMethod != "":
+            if clusteringMethod == "2ml":
+                partition = louvainPara.best_partition(grap, authorIndex, tfIdfTab) 
+            if clusteringMethod == "louvain":
+                pass
+        else:
+            dicmod = community.best_partition(g.to_undirected())
+            nx.set_node_attributes(g, 'group', dicmod)
         # self.response.write(g.node["Lyna"])
         # self.response.write(pformat(g.node))
         # self.response.write("\n")
@@ -304,7 +311,11 @@ class MainHandler(webapp2.RequestHandler):
         # self.response.write(json.dumps(d3_json(globself,g,group="group")))
 
         #return json.dumps(d3_json(globself, condensedGraph(g)))
-        return json.dumps(d3_json(globself, g))
+
+        d3Graph = d3_json(globself, g)
+        d3Graph['name'] = graphName 
+
+        return json.dumps(d3Graph)
 
 
 # app = webapp2.WSGIApplication([

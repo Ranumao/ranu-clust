@@ -13,6 +13,7 @@ import { Graph } from '../shared/graph';
 })
 export class GraphViewComponent implements OnInit {
   public title = 'RanuClust';
+  public graphName: string;
 
   private notifier: NotifierService;
   private sub: any;
@@ -52,6 +53,30 @@ export class GraphViewComponent implements OnInit {
     req.send(null);
   }
 
+  louvain() {
+    const method = 'louvain';
+    const req = new XMLHttpRequest();
+    req.overrideMimeType('application/json');
+    req.open('GET', '/api/v1/graph?graph_key=' + this.key + '&method=' + method, true);
+    const target = this;
+    req.onload = () => {
+      self.parseJSON(req, 'graph.json?graph_key=' + self.key);
+      };
+    req.send(null);
+  }
+
+  twoModLouvain() {
+    const method = '2modLouvain';
+    const req = new XMLHttpRequest();
+    req.overrideMimeType('application/json');
+    req.open('GET', '/api/v1/graph?graph_key=' + this.key + '&method=' + method, true);
+    const target = this;
+    req.onload = () => {
+      self.parseJSON(req, 'graph.json?graph_key=' + self.key);
+      };
+    req.send(null);
+  }
+
   parseJSON(req: XMLHttpRequest, url: string) {
     const self = this;
     if (req.status !== 200) {
@@ -60,7 +85,7 @@ export class GraphViewComponent implements OnInit {
     if (req.status === 200) {
 
       this.graph = Graph.decode(JSON.parse(req.responseText));
-      // JSON.parse(req.responseText);
+      this.graphName = this.graph.name;
 
       const force = d3
         .forceSimulation(this.graph.nodes)

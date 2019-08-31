@@ -50,4 +50,6 @@
     >
 </ag-grid-angular>
 
-<span (click)="saveGraph()">Save graph</span>
+<input name="searchText" [(ngModel)]="graphName" placeholder="Graph name" class="graphNameTextbox">
+
+<button type="button" class="btn btn-primary" (click)="saveGraph()">Save graph</button>

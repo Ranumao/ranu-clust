@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { RestService } from '../rest.service';
+import { NotifierService } from 'angular-notifier';
 
 @Component({
   selector: 'app-edit-graph',
@@ -9,7 +10,9 @@ import { RestService } from '../rest.service';
 })
 export class EditGraphComponent implements OnInit {
   private sub: any;
+  private notifier: NotifierService;
   public key: string;
+  public graphName: string;
   public nodes: any;
   public links: any;
 
@@ -38,8 +41,9 @@ export class EditGraphComponent implements OnInit {
 
 
   constructor(private route: ActivatedRoute,
-              public restService: RestService) {
-
+              public restService: RestService,
+              private notifierService: NotifierService) {
+    this.notifier = notifierService;
   }
 
   ngOnInit() {
@@ -53,8 +57,9 @@ export class EditGraphComponent implements OnInit {
   }
 
   saveGraph() {
-    this.restService.putGraph(this.key, {nodes:this.nodes, links:this.links}).subscribe(params => {
+    this.restService.putGraph(this.graphName, {nodes: this.nodes, links: this.links}).subscribe(params => {
       console.log(params);
+      this.notifier.notify('success', this.graphName + ' saved');
     });
   }
 

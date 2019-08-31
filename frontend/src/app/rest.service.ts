@@ -65,9 +65,9 @@ export class RestService {
       .pipe(map(this.extractData2));
   }
 
-  putGraph(key: string, body: any) {
+  putGraph(name: string, body: any) {
     return this.http
-      .post(endpoint + 'restgraph/' + key, body, httpOptions)
+      .post(endpoint + 'restgraph/' + name, body, httpOptions)
       .pipe(map(this.extractData2));
   }
 

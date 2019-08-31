@@ -1,7 +1,7 @@
 <nav aria-label="breadcrumb">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="/listGraphs">List</a></li>
-    <li class="breadcrumb-item active" aria-current="page">{{ key }}</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ graphName }}</li>
   </ol>
 </nav>
 
@@ -15,8 +15,8 @@
 <p></p>
 
 <nav class="navbar fixed-bottom navbar-light bg-light">
-  <a class="nav-link" href="/?graph_key=abc&method=2ml">2modLouvain</a>
-  <a class="nav-link" href="/?graph_key=abc&method=louvain">Louvain</a>
+  <a class="nav-link" (click)="2modLouvain()" href="/?graph_key=abc&method=2ml">2modLouvain</a>
+  <a class="nav-link" (click)="louvain()" href="/?graph_key=abc&method=louvain">Louvain</a>
   <a class="nav-link" href="/">Defaut</a>
   <a class="nav-link" href="/?graph_key=David">David</a>
   <a class="nav-link" href="modifyAreas?graph_key=abc">Modify graph</a>
