@@ -13,6 +13,9 @@ import { AgGridModule } from 'ag-grid-angular';
 import { NotifierModule } from 'angular-notifier';
 import { FilterPipe } from './shared/pipes/pipe';
 
+import { TabsModule } from 'ngx-bootstrap';
+
+
 
 
 @NgModule({
@@ -30,7 +33,8 @@ import { FilterPipe } from './shared/pipes/pipe';
     AgGridModule.withComponents([]),
     FormsModule,
     HttpClientModule,
-    NotifierModule
+    NotifierModule,
+    TabsModule.forRoot()
   ],
   providers: [],
   bootstrap: [AppComponent]

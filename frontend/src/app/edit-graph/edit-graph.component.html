@@ -29,27 +29,26 @@
 
 </form-->
 
+<tabset>
+  <tab heading="Generalities" id="tab1"><input name="searchText" [(ngModel)]="graphName" placeholder="Graph name" class="graphNameTextbox"></tab>
+  <tab heading="Links / weights"><h2>Links / weight</h2>
+    <ag-grid-angular
+        style="width: 500px; height: 500px;"
+        class="ag-theme-balham"
+        [rowData]="nodes"
+        [columnDefs]="columnDefs2"
+        [defaultColDef]="defaultColDef">
+    </ag-grid-angular></tab>
+  <tab heading="Attributes"><h2>Attributes</h2>
+    <ag-grid-angular
+        style="width: 500px; height: 500px;"
+        class="ag-theme-balham"
+        [rowData]="links"
+        [columnDefs]="columnDefs"
+        [defaultColDef]="defaultColDef"
+        >
+    </ag-grid-angular></tab>
+</tabset>
 
-<h2>Links / weight</h2>
-<ag-grid-angular
-    style="width: 500px; height: 500px;"
-    class="ag-theme-balham"
-    [rowData]="nodes"
-    [columnDefs]="columnDefs2"
-    [defaultColDef]="defaultColDef"
-    >
-</ag-grid-angular>
-
-<h2>Attributes</h2>
-<ag-grid-angular
-    style="width: 500px; height: 500px;"
-    class="ag-theme-balham"
-    [rowData]="links"
-    [columnDefs]="columnDefs"
-    [defaultColDef]="defaultColDef"
-    >
-</ag-grid-angular>
-
-<input name="searchText" [(ngModel)]="graphName" placeholder="Graph name" class="graphNameTextbox">
 
 <button type="button" class="btn btn-primary" (click)="saveGraph()">Save graph</button>
