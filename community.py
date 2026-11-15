@@ -56,7 +56,7 @@ def partition_at_level(dendogram, level) :
     """
     partition = dendogram[0].copy()
     for index in range(1, level + 1) :
-        for node, community in partition.items() :
+        for node, community in list(partition.items()) :
             partition[node] = dendogram[index][community]
     return partition
     
@@ -107,7 +107,7 @@ def modularity(partition, graph) :
     for node in graph :
         com = partition[node]
         deg[com] = deg.get(com, 0.) + graph.degree(node, weight = 'weight')
-        for neighbor, datas in graph[node].iteritems() :
+        for neighbor, datas in graph[node].items() :
             weight = datas.get("weight", 1)
             if partition[neighbor] == com :
                 if neighbor == node :
@@ -287,7 +287,7 @@ def induced_graph(partition, graph) :
     True
     """
     ret = nx.Graph()
-    ret.add_nodes_from(partition.values())
+    ret.add_nodes_from(list(partition.values()))
     
     for node1, node2, datas in graph.edges(data = True) :
         weight = datas.get("weight", 1)
@@ -306,7 +306,7 @@ def __renumber(dictionary) :
     ret = dictionary.copy()
     new_values = dict([])
     
-    for key in dictionary.keys() :
+    for key in list(dictionary.keys()) :
         value = dictionary[key]
         new_value = new_values.get(value, -1)
         if new_value == -1 :
@@ -321,7 +321,7 @@ def __renumber(dictionary) :
 def __load_binary(data) :
     """Load binary graph as used by the cpp implementation of this algorithm
     """
-    if type(data) == types.StringType :
+    if isinstance(data, str) :
         data = open(data, "rb")
         
     reader = array.array("I")
@@ -335,7 +335,7 @@ def __load_binary(data) :
     reader.fromfile(data, num_links)
     links = reader.tolist()
     graph = nx.Graph()
-    graph.add_nodes_from(range(num_nodes))
+    graph.add_nodes_from(list(range(num_nodes)))
     prec_deg = 0
     
     for index in range(num_nodes) :
@@ -368,7 +368,7 @@ def __one_level(graph, status) :
                     neigh_communities.get(com_node, 0.), status)
             best_com = com_node
             best_increase = 0
-            for com, dnc in neigh_communities.items() :
+            for com, dnc in list(neigh_communities.items()) :
                 incr =  dnc  - status.degrees.get(com, 0.) * degc_totw
                 if incr > best_increase :
                     best_increase = incr
@@ -439,11 +439,11 @@ class Status :
             for node in graph.nodes() :
                 com = part[node]
                 self.node2com[node] = com
-                deg = float(graph.degree(node, weigh = 'weight'))
+                deg = float(graph.degree(node, weight = 'weight'))
                 self.degrees[com] = self.degrees.get(com, 0) + deg
                 self.gdegrees[node] = deg
                 inc = 0.
-                for neighbor, datas in graph[node].iteritems() :
+                for neighbor, datas in graph[node].items() :
                     weight = datas.get("weight", 1)
                     if part[neighbor] == com :
                         if neighbor == node :
@@ -460,7 +460,7 @@ def __neighcom(node, graph, status) :
     with the decomposition node2com
     """
     weights = {}
-    for neighbor, datas in graph[node].items() :
+    for neighbor, datas in list(graph[node].items()) :
         if neighbor != node :
             weight = datas.get("weight", 1)
             neighborcom = status.node2com[neighbor]
@@ -508,7 +508,7 @@ def __main() :
         graphfile = __load_binary(filename)
         partition = best_partition(graphfile)
         print >> sys.stderr, str(modularity(partition, graphfile))
-        for elem, part in partition.iteritems() :
+        for elem, part in partition.items() :
             print(str(elem) + " " + str(part))
     except (IndexError, IOError):
         print("Usage : ./community filename")

@@ -9,10 +9,11 @@ from flask import render_template
 import networkx as nx
 from pprint import pformat, pprint
 import json
-# import graph
-from google.appengine.ext import ndb
+import os
 
 import community
+import storage
+from graph import api
 import louvainPara
 import numpy as np
 from networkx.readwrite import json_graph
@@ -81,6 +82,12 @@ from networkx.readwrite import json_graph
 # return graph_json
 
 app = Flask(__name__)
+app.register_blueprint(api)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Output of `ng build` (Angular application builder: dist/<project>/browser).
+FRONTEND_DIST = os.path.join(BASE_DIR, 'frontend', 'dist', 'frontend', 'browser')
+LEGACY_APP_DIR = os.path.join(BASE_DIR, 'app')
 
 
 def testGraph():
@@ -104,13 +111,29 @@ def testGraph():
 
     return G, dico, attrs
 
+@app.route('/favicon.ico')
+def favicon():
+    return send_from_directory(BASE_DIR, 'favicon.ico')
+
+
+@app.route('/canvas.html')
+@app.route('/testJSON.html')
+def legacy_pages():
+    return send_from_directory(LEGACY_APP_DIR, request.path.lstrip('/'))
+
+
 @app.route('/<path:path>', methods=['GET'])
 def static_proxy(path):
-  return send_from_directory('./frontend/dist/frontend/', path)    
-    
+    # Built files (js, css, fonts...) are served as is; any other path is an
+    # Angular route (/viewGraph/..., /about) handled by the app's index.html.
+    if os.path.isfile(os.path.join(FRONTEND_DIST, path)):
+        return send_from_directory(FRONTEND_DIST, path)
+    return send_from_directory(FRONTEND_DIST, 'index.html')
+
+
 @app.route('/')
 def root():
-  return send_from_directory('./frontend/dist/frontend/', 'index.html')
+    return send_from_directory(FRONTEND_DIST, 'index.html')
 
 #@app.route('/', methods=['GET', 'POST'])
 #def index():
@@ -362,10 +385,7 @@ def getOld():
     response += str(pformat(bestPartition2modLouvain))
 
     response += "\n"
-    try:
-        graph_key = request.get('graph_key')
-    except Error:
-        graph_key = 0
+    graph_key = request.args.get('graph_key', 0)
 
     response += """<html ng-app="graphApp">
     <script src="http://d3js.org/d3.v3.min.js"></script>
@@ -517,17 +537,27 @@ def graphh():
 
 
 def getDefaultGraphIfUndefined(graphKey):
-    import graph
-    if (graphKey == None):
-        return testGraph()
+    if graphKey is None:
+        return testGraph()[0]
     try:
-        return graph.storedGraph(graphKey)[0].pickled
-    except:
-        return testGraph()
+        return storage.get_graph(graphKey)[1]
+    except storage.GraphNotFound:
+        return testGraph()[0]
 
 
 def graph2string(graph):
-    return "blabla"
+    """One edge per line: "source target weight"."""
+    return "\n".join("%s %s %s" % (a, b, d.get("weight", 1)) for a, b, d in graph.edges(data=True))
+
+
+def string2Graph(text):
+    """Inverse of graph2string."""
+    G = nx.Graph()
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            G.add_edge(parts[0], parts[1], weight=float(parts[2]) if len(parts) > 2 else 1)
+    return G
 
 
 @app.route('/modifyAreas')  # , methods=['GET'])
@@ -572,45 +602,20 @@ Attributes<br>
 def post():
     key = request.form["graphkey"]
     response = ""
-    if request.form["attribs"]:
+    if request.form.get("attribs"):
         response += "attribs updated.<br>"
     else:
         response += key
-
-        G = string2Graph(self, request.form["links"])
-
-        dsg = graph.DsGraph()
-        dsg.name = key
-        dsg.pickled = G
-        dsg.attributes = None
-
-        dsg.put()
+        storage.save_graph(key, string2Graph(request.form.get("links", "")))
     response += "It should be updated now.<br>"
     response += "<p><a href=\"/?graph_key=" + key + "\">See that</p>"
-
-
-def getGraph(key):
-    ndb.gql('SELECT * '
-            'FROM DsGraph '
-            # 'WHERE ANCESTOR IS :1 '
-            'ORDER BY name DESC LIMIT 10')
+    return response
 
 
 def headerGraph(graph_key):
-    import graph
-    try:
-        out = '<a href="/?graph_key=' + graph_key + '&method=2ml">2modLouvain</a> - <a href="/?graph_key=' + graph_key + '&method=louvain">Louvain</a><br>'
-        lines = ndb.gql('SELECT * '
-                        'FROM DsGraph '
-                        # 'WHERE ANCESTOR IS :1 '
-                        'ORDER BY name DESC LIMIT 10')
-
-    except Error:
-        return "erro"
-    print "before_greetings"
-    for greeting in lines:
-        # if greeting.author:
-        out = out + ('<a href="/?graph_key=' + greeting.name + '"><b> >' + greeting.name + '<</b></a>\n')
+    out = '<a href="/?graph_key=' + graph_key + '&method=2ml">2modLouvain</a> - <a href="/?graph_key=' + graph_key + '&method=louvain">Louvain</a><br>'
+    for stored in storage.list_graphs(limit=10, newest_first=True):
+        out = out + ('<a href="/?graph_key=' + stored['keyUrl'] + '"><b> >' + stored['name'] + '<</b></a>\n')
     # else:
     #    self.response.out.write('An anonymous person wrote:')
     out = out + "<p><a href=\"/\">Defaut</a> <a href=\"/?graph_key=David\">David</a></p>"
@@ -624,14 +629,14 @@ def headerGraph(graph_key):
 
 @app.errorhandler(404)
 def page_not_found(error):
-    return "bad 404"
+    return "bad 404", 404
 
 
 @app.errorhandler(400)
 def fourHundreds(error):
     # return request
-    return "bad"
+    return "bad", 400
 
 
 if __name__ == '__main__':
-    app.run('0.0.0.0:8000', debug=True)
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)), debug=True)

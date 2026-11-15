@@ -1,15 +1,30 @@
-export class Graph {
-  id: string;
+/** Graph as returned by GET /api/v1/graph (D3 node-link format). */
+export interface GraphNode {
   name: string;
-  nodes: Array<any>;
-  links: Array<any>;
-
-
-  static decode(json: any): Graph {
-    const g = Object.create(Graph.prototype);
-    return Object.assign(g, json, {
-    });
-  }
-
+  label: unknown;
+  group: number;
+  // set by the d3 force simulation
+  x?: number;
+  y?: number;
+  fx?: number | null;
+  fy?: number | null;
 }
 
+export interface GraphLink {
+  source: number | GraphNode;
+  target: number | GraphNode;
+  value: number;
+}
+
+export interface Clustering {
+  method: string;
+  communities: number;
+  attributes: string | null;
+}
+
+export interface Graph {
+  name: string;
+  nodes: GraphNode[];
+  links: GraphLink[];
+  clustering?: Clustering;
+}

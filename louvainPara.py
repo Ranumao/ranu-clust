@@ -1,4 +1,4 @@
-from __future__ import division
+
 
 from pprint import pprint
 
@@ -76,7 +76,7 @@ def partition_at_level(dendogram, level) :
     """
     partition = dendogram[0].copy()
     for index in range(1, level + 1) :
-        for node, community in partition.items() :
+        for node, community in list(partition.items()) :
             partition[node] = dendogram[index][community]
     return partition
     
@@ -127,7 +127,7 @@ def modularity(partition, graph) :
     for node in graph :
         com = partition[node]
         deg[com] = deg.get(com, 0.) + graph.degree(node, weight = 'weight')
-        for neighbor, datas in graph[node].items() :
+        for neighbor, datas in list(graph[node].items()) :
             weight = datas.get("weight", 1)
             if partition[neighbor] == com :
                 if neighbor == node :
@@ -474,14 +474,14 @@ def calculateGiniMatrix(partition, tfIdfTab, authorIndex, varTotFois2):
     
     content = {}
     
-    for k,v in partition.items():
+    for k,v in list(partition.items()):
         # on calcule le contenu de chacun des groupes
         #content[v]=content.get(v, [])
         if v not in content:
             content[v]=[]
         content[v].append(authorIndex[k])
     
-    for k, v in content.items():
+    for k, v in list(content.items()):
         partialArray = []
         
         for numRow in v:
@@ -576,7 +576,7 @@ def induced_graph(partition, graph, statusTab) :
     #il faut ajouter un dico nouveau sommet->anciens sommets
     
     induced = nx.Graph()
-    induced.add_nodes_from(partition.values())
+    induced.add_nodes_from(list(partition.values()))
     
     for node1, node2, datas in graph.edges(data = True) :
         weight = datas.get("weight", 1)
@@ -599,7 +599,7 @@ def __renumber(dictionary) :
     count = 0
     ret = dictionary.copy()
     new_values = dict([])
-    for key in dictionary.keys() :
+    for key in list(dictionary.keys()) :
         value = dictionary[key]
         new_value = new_values.get(value, -1)
         if new_value == -1 :
@@ -614,7 +614,7 @@ def __renumber(dictionary) :
 def __load_binary(data) :
     """Load binary graph as used by the cpp implementation of this algorithm
     """
-    if type(data) == types.StringType :
+    if isinstance(data, str) :
         data = open(data, "rb")
         
     reader = array.array("I")
@@ -628,7 +628,7 @@ def __load_binary(data) :
     reader.fromfile(data, num_links)
     links = reader.tolist()
     graph = nx.Graph()
-    graph.add_nodes_from(range(num_nodes))
+    graph.add_nodes_from(list(range(num_nodes)))
     prec_deg = 0
     
     for index in range(num_nodes) :
@@ -695,7 +695,7 @@ def __one_level(graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None ) :
                     
                     if i == 0:
                         theWeight = 0
-                        for k,v in statusTab[i].node2com.items():
+                        for k,v in list(statusTab[i].node2com.items()):
                             if v==com_node:
                                 if k != node:
                                     if k in graph[node]:
@@ -706,7 +706,7 @@ def __one_level(graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None ) :
                                         
                     else:
                         #autresSommetsDeLaCommunaute=[]
-                        for k,v in statusTab[i].node2com.items():
+                        for k,v in list(statusTab[i].node2com.items()):
                             #print "kv",k,v
                             if v==com_node:
                                 if k != node:
@@ -754,7 +754,7 @@ def __one_level(graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None ) :
                         
             incrs={}
             
-            for com, dnc in neigh_communities.items() :
+            for com, dnc in list(neigh_communities.items()) :
                 #partCandidate = statusTab[0].node2com.copy()
                 #partCandidate[node]=com
                 incrTab = []
@@ -858,7 +858,7 @@ def phi(node, authorIndex, tfIdfTab):
 def retroNode2com(partition):
     retro = {}
     #pprint(partition)
-    for k,v in partition.items():
+    for k,v in list(partition.items()):
         l=retro.get(v,list([]))
         l.append(k)
         retro[v]=l
@@ -980,7 +980,7 @@ class Status :
     def inducedAttribStatusTab(self, node2com, tfIdfTab, bijection):
         print(self)
         retrobijection = {}
-        for k,v in bijection.items():
+        for k,v in list(bijection.items()):
             retrobijection[v] = k
         
         count = 0
@@ -1045,11 +1045,11 @@ class Status :
             for node in graph.nodes() :
                 com = part[node]
                 self.node2com[node] = com
-                deg = float(graph.degree(node, weigh = 'weight'))
+                deg = float(graph.degree(node, weight = 'weight'))
                 self.degrees[com] = self.degrees.get(com, 0) + deg
                 self.gdegrees[node] = deg
                 inc = 0.
-                for neighbor, datas in graph[node].items() :
+                for neighbor, datas in list(graph[node].items()) :
                     weight = datas.get("weight", 1)
                     if weight <= 0 :
                         raise ValueError("Bad graph type, use positive weights")
@@ -1067,7 +1067,7 @@ def getLastNode2Com(statusTab):
     pprint(statusTab[0].node2com)
     
     
-    for node in statusTab[0].node2com.keys():
+    for node in list(statusTab[0].node2com.keys()):
         communauteDansStatut = statusTab[0].node2com[node]
         for i in range(2, len(statusTab)):
             pprint(statusTab[i].node2com)
@@ -1082,7 +1082,7 @@ def __neighcom(node, graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None) :
     """
     weights = {}
     
-    voisins = graph[node].items()
+    voisins = list(graph[node].items())
     print("__neighcom")
     print(node)
     
@@ -1196,11 +1196,11 @@ def __neighcom(node, graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None) :
 
 def tester(status):
     #print status
-    if (-1 not in status.node2com.values()):
+    if (-1 not in list(status.node2com.values())):
         if len(set(status.node2com.values())) == 1 :
             #somme des internals == total_weight
             laSomme=0
-            for k,v in status.internals.items():
+            for k,v in list(status.internals.items()):
                 laSomme =laSomme + v
             assert(status.total_weight == laSomme )
     #if len(status.node2com) == 1:
@@ -1605,7 +1605,7 @@ def __main() :
     
     partition = best_partition(grap,  authorIndex, tfIdfTab) 
     print >> sys.stderr, str(modularity(partition, grap))
-    for elem, part in partition.items() :
+    for elem, part in list(partition.items()) :
         print(str(elem) + " " + str(part) + " " + str(tfIdfTab[authorIndex[elem]]))
     
     exit()
@@ -1615,7 +1615,7 @@ def __main() :
         graphfile = __load_binary(filename)
         partition = best_partition(graphfile)
         print >> sys.stderr, str(modularity(partition, graphfile))
-        for elem, part in partition.items() :
+        for elem, part in list(partition.items()) :
             print(str(elem) + " " + str(part))
     except (IndexError, IOError):
         print("Usage : ./community filename")

@@ -1,90 +1,72 @@
-import { Injectable } from '@angular/core';
-import {
-  HttpClient,
-  HttpHeaders,
-  HttpErrorResponse
-} from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { map, catchError, tap } from 'rxjs/operators';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
 import { Graph } from './shared/graph';
 
+export interface GeneratorParam {
+  name: string;
+  value: unknown;
+}
+
+export interface Generator {
+  name: string;
+  help: string;
+  params: GeneratorParam[];
+}
+
+/** Entry of the saved-graph list. */
+export interface StoredGraph {
+  name: string;
+  keyUrl: string;
+}
+
+export interface SaveResult {
+  message: string;
+  name: string;
+  keyUrl: string;
+}
+
 const endpoint = '/api/v1/';
-const httpOptions = {
-  headers: new HttpHeaders({
-    'Content-Type': 'application/json'
-  })
-};
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class RestService {
-  constructor(private http: HttpClient) {}
+  private readonly http = inject(HttpClient);
 
-  httpOptions = {
-    headers: new HttpHeaders({
-      'Content-Type': 'application/json',
-      Authorization: 'my-auth-token'
-    })
-  };
-
-  deleteGraph(key: string): Observable<any> {
-    return this.http.delete(endpoint + 'restgraph/' + key);
-    // .pipe(map(this.extractData));
+  getGraphs(): Observable<StoredGraph[]> {
+    return this.http.get<StoredGraph[]>(endpoint + 'restgraph');
   }
 
-  private extractData(res: Response) {
-    const body = res;
-    return body || {};
+  getGraphsInLibrary(): Observable<Generator[]> {
+    return this.http.get<Generator[]>(endpoint + 'libraryGraph');
   }
 
-  private extractData2(res: Graph) {
-    const body = res;
-    return Graph.decode(body);
+  /**
+   * Graph `key` (stored graph or generator name).
+   * `params`: JSON string of generator arguments; `method`: clustering method.
+   */
+  getGraph(key: string, params?: string, method?: string): Observable<Graph> {
+    let url = endpoint + 'graph?graph_key=' + encodeURIComponent(key);
+    if (method) {
+      url += '&method=' + encodeURIComponent(method);
+    }
+    if (params) {
+      url += '&params=' + encodeURIComponent(params);
+    }
+    return this.http.get<Graph>(url);
   }
 
-  getGraphs(): Observable<any> {
-    return this.http.get(endpoint + 'restgraph').pipe(map(this.extractData));
+  /** Generator description and example parameters; errors (404) if `name` is not a generator. */
+  getGenerator(name: string): Observable<Generator> {
+    return this.http.get<Generator>(endpoint + 'libraryGraph/' + encodeURIComponent(name));
   }
 
-  getGraphsInLibrary(): Observable<any> {
-    return this.http.get(endpoint + 'libraryGraph').pipe(map(this.extractData));
+  /** Save a graph under `name`. With body.key set to a stored graph, it is renamed/updated in place. */
+  putGraph(name: string, body: unknown): Observable<SaveResult> {
+    return this.http.post<SaveResult>(endpoint + 'restgraph/' + encodeURIComponent(name), body);
   }
 
-  getGraph(key: string): Observable<Graph> {
-    // this.graph = Graph.decode(JSON.parse(req.responseText));
-    return this.http
-      .get(endpoint + 'graph?graph_key=' + key)
-      .pipe(map(this.extractData2));
-  }
-
-  getGraphFromLibrary(key: string): Observable<Graph> {
-    // this.graph = Graph.decode(JSON.parse(req.responseText));
-    return this.http
-      .get(endpoint + 'graph?graph_key=' + key)
-      .pipe(map(this.extractData2));
-  }
-
-  putGraph(name: string, body: any) {
-    return this.http
-      .post(endpoint + 'restgraph/' + name, body, httpOptions)
-      .pipe(map(this.extractData2));
-  }
-
-  addTestGraph(): void {
-    this.http.get(endpoint + 'graph/addTestGraph');
-  }
-
-  private handleError<T>(operation = 'operation', result?: T) {
-    return (error: any): Observable<T> => {
-      // TODO: send the error to remote logging infrastructure
-      console.error(error); // log to console instead
-
-      // TODO: better job of transforming error for user consumption
-      console.log(`${operation} failed: ${error.message}`);
-
-      // Let the app keep running by returning an empty result.
-      return of(result as T);
-    };
+  deleteGraph(key: string): Observable<unknown> {
+    return this.http.delete(endpoint + 'restgraph/' + encodeURIComponent(key));
   }
 }
