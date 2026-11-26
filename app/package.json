@@ -1,7 +1,7 @@
 {
   "name": "d3nx",
   "description": "",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "main": "d3nx.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -14,7 +14,6 @@
     "webpack": "latest",
     "d3": "latest",
     "angular": "latest",
-    
-	"bower": "latest"
+    "bower": "latest"
   }
 }

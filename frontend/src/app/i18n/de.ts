@@ -70,6 +70,8 @@ export const DE = {
     madeBy: 'Erstellt von',
     using: 'mit',
     linkedin: 'LinkedIn-Profil (öffnet in einem neuen Tab)',
+    github: 'Quellcode auf GitHub',
+    githubTitle: 'GitHub-Repository (öffnet in einem neuen Tab)',
     backend: 'Backend (Python 3.10)',
     frontend: 'Frontend',
     louvain: 'Louvain (community.py) und 2-mod-Louvain (louvainPara.py)'

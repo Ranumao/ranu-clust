@@ -361,7 +361,8 @@ export class GraphView {
       .style('fill', d => this.color[d.group % this.color.length])
       .style('cursor', 'pointer')
       .call(drag);
-    node.append('title').text(d => String(d.label));
+    node.append('title').text(d => [String(d.label),
+      ...Object.entries(d.attributes ?? {}).map(([k, v]) => `${k}: ${v}`)].join('\n'));
 
     const labels = container.selectAll<SVGTextElement, GraphNode>('text.label')
       .data(nodes)

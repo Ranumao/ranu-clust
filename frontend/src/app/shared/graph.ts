@@ -3,6 +3,8 @@ export interface GraphNode {
   name: string;
   label: unknown;
   group: number;
+  /** Scalar node attributes (e.g. age, revenu), used by 2-mod Louvain. */
+  attributes?: Record<string, number | string>;
   // set by the d3 force simulation
   x?: number;
   y?: number;

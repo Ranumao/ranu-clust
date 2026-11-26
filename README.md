@@ -18,6 +18,9 @@ py -3 -m venv .venv
 
 Le serveur écoute sur http://localhost:5000 (API sous `/api/v1/...`).
 
+Pour voir les traces détaillées de Louvain 2-mod (`louvainPara.py`, sur stderr,
+très verbeuses et lentes) : `set LOUVAINPARA_DEBUG=1` avant de lancer le serveur.
+
 ### Stockage des graphes
 
 * Par défaut (local) : fichier SQLite `local_data/graphs.sqlite3` (chemin modifiable avec `GRAPH_DB_PATH`).

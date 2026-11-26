@@ -71,6 +71,8 @@ export const EN = {
     madeBy: 'Made by',
     using: 'using',
     linkedin: 'LinkedIn profile (opens in a new tab)',
+    github: 'Source code on GitHub',
+    githubTitle: 'GitHub repository (opens in a new tab)',
     backend: 'Backend (Python 3.10)',
     frontend: 'Frontend',
     louvain: 'Louvain (community.py) and 2-mod Louvain (louvainPara.py)'

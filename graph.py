@@ -1,8 +1,6 @@
 #!/usr/bin/env python
 """REST API (/api/v1/...) used by the Angular frontend."""
 
-import contextlib
-import io
 import json
 import logging
 import numbers
@@ -108,17 +106,17 @@ def cluster(g, method):
         raise ApiError("no_edges", "the graph has no edges")
 
     attributes = None
-    with contextlib.redirect_stdout(io.StringIO()):  # louvainPara prints debug traces
-        if method == "louvain":
-            partition = community.best_partition(H)
-        else:
-            authorIndex, tfIdfTab, attributes = _attribute_matrix(H)
-            if not np.any(tfIdfTab.var(axis=0) > 0):
-                # Zero total inertia: the attribute part of the criterion is undefined.
-                raise ApiError("constant_attributes",
-                               "the attributes (%s) are identical on every node" % attributes,
-                               attributes=attributes)
-            partition = louvainPara.best_partition(H, authorIndex, tfIdfTab)
+    if method == "louvain":
+        partition = community.best_partition(H)
+    else:
+        authorIndex, tfIdfTab, attributes = _attribute_matrix(H)
+        if not np.any(tfIdfTab.var(axis=0) > 0):
+            # Zero total inertia: the attribute part of the criterion is undefined.
+            raise ApiError("constant_attributes",
+                           "the attributes (%s) are identical on every node" % attributes,
+                           attributes=attributes)
+        # Debug traces of louvainPara go to stderr when LOUVAINPARA_DEBUG=1.
+        partition = louvainPara.best_partition(H, authorIndex, tfIdfTab)
 
     # Renumber communities 0..k-1 and map back to the original node labels.
     renumber = {}
@@ -147,7 +145,14 @@ def d3_json(G, group=None):
                 node_group = data[group]
             except KeyError:
                 raise nx.NetworkXError("The graph had no node attribute for '" + group + "'")
-        nodes.append({'name': str(data['old_label']), 'group': node_group, 'label': data['old_label']})
+        node = {'name': str(data['old_label']), 'group': node_group, 'label': data['old_label']}
+        # Scalar node attributes (those 2-mod Louvain can use), shown in the node tooltip.
+        attributes = {k: v for k, v in data.items()
+                      if k not in ('old_label', 'group') and isinstance(v, (numbers.Number, str))
+                      and not isinstance(v, bool)}
+        if attributes:
+            node['attributes'] = attributes
+        nodes.append(node)
 
     links = [{'source': j, 'target': k, 'value': w.get('weight', 1)}
              for j, k, w in ints_graph.edges(data=True)]
@@ -251,6 +256,10 @@ def saveGraph(graphname):
     G = nx.Graph()
     if labels:
         G.add_nodes_from(labels)
+        # Node attributes sent back by the frontend (as received from GET /graph).
+        for label, n in zip(labels, nodes):
+            if isinstance(n.get("attributes"), dict):
+                G.nodes[label].update(n["attributes"])
     for link in reqJson["links"]:
         G.add_edge(_endpoint_label(link["source"], labels),
                    _endpoint_label(link["target"], labels),

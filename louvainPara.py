@@ -22,6 +22,24 @@ __author__ = """Thomas Aynaud (thomas.aynaud@lip6.fr)"""
 
 LOGOPERATIONS = False
 
+import os
+from pprint import pformat
+
+# Debug traces (very verbose: whole matrices and statuses at every step), off by
+# default because formatting them costs far more than the algorithm itself.
+# Enable with the environment variable LOUVAINPARA_DEBUG=1, or louvainPara.DEBUG = True.
+DEBUG = os.environ.get("LOUVAINPARA_DEBUG", "") not in ("", "0")
+
+
+def _log(*args):
+    if DEBUG:
+        print(*args, file=sys.stderr)
+
+
+def _plog(obj):
+    if DEBUG:
+        print(pformat(obj), file=sys.stderr)
+
 __PASS_MAX = -1
 __MIN = 0.000001
 
@@ -319,7 +337,7 @@ def generate_dendogram(graph, authorIndex, tfIdfTab, part_init = None) :
     mod = new_mod
     current_graph, authorIndexBis = induced_graph(partition, current_graph, statusTab)
     statusTab[0].init(current_graph)
-    print("Inducing attrib status")
+    _log("Inducing attrib status")
     
     if statusTab[1] != None :
         #for st in statusTab[1:]:
@@ -341,9 +359,9 @@ def generate_dendogram(graph, authorIndex, tfIdfTab, part_init = None) :
         __one_level(current_graph, statusTab, authorIndex, tfIdfTab, giniMatrix=giniMatrix)
         new_mod = critereCombinaison(statusTab)  #__modularity(status)
         if new_mod - mod < __MIN :
-            print("modularities")
-            print(__modularity(statusTab[0]))
-            print(__modularity(statusTab[1]))
+            _log("modularities")
+            _log(__modularity(statusTab[0]))
+            _log(__modularity(statusTab[1]))
             break
         partition, bijection  = __renumber(statusTab[0].node2com)
         
@@ -364,38 +382,36 @@ def generate_dendogram(graph, authorIndex, tfIdfTab, part_init = None) :
     return status_list[:]
 
 
+def _aggregate(out, coms, rows, giniMatrix, cols):
+    """out[coms[r], coms[c]] += giniMatrix[rows[r], cols[c]] for every r, c.
+
+    Row by row with np.add.at, which adds in index order: each cell receives its
+    terms in the same order as the original double Python loop.
+    """
+    for r in range(len(rows)):
+        np.add.at(out[coms[r]], coms, giniMatrix[rows[r], cols])
+    return out
+
+
 def firstInducedGiniMatrix(partition, giniMatrix, authorIndex):
     """
     Phase de fusion (la premiere fois)
     """
-    out = np.zeros([len(set(partition.values())), len(set(partition.values()))])
-    pprint(partition)
-    pprint(authorIndex)
-    pprint(giniMatrix)
-    
-    for i in partition:
-        for j in partition:
-            out[partition[i]][partition[j]] = out[partition[i]][partition[j]] + giniMatrix[authorIndex[i]][authorIndex[j]]
-    
-    return out
-
+    k = len(set(partition.values()))
+    keys = list(partition)
+    coms = np.array([partition[i] for i in keys], dtype=np.int64)
+    rows = np.array([authorIndex[i] for i in keys], dtype=np.int64)
+    return _aggregate(np.zeros([k, k]), coms, rows, np.asarray(giniMatrix), rows)
 
 
 def inducedGiniMatrix(partition, giniMatrix):
     """
     Phase de fusion
     """
-    print("inducedGiniMatrix...")
-    out = np.zeros([len(set(partition.values())), len(set(partition.values()))])
-    
-    for i in partition:
-        for j in partition:
-            #for j in range(len(out[0])):
-                out[partition[i]][partition[j]] = out[partition[i]][partition[j]] + giniMatrix[i][j]
-            
-    print("End inducedGiniMatrix")
-    #out=None
-    return out
+    k = len(set(partition.values()))
+    keys = np.array(list(partition), dtype=np.int64)
+    coms = np.array([partition[i] for i in partition], dtype=np.int64)
+    return _aggregate(np.zeros([k, k]), coms, keys, np.asarray(giniMatrix), keys)
 
 def sqeuclidean(u, v):
     """
@@ -436,21 +452,22 @@ def sqeuclidean(u, v):
     return np.dot(u_v, u_v)
     
 def pdist_sqeuclidean(tfIdfTab):
-    Y = np.zeros([len(tfIdfTab),len(tfIdfTab)])
-    for i in range(len(tfIdfTab)):
-        for j in range(len(tfIdfTab)):
-            Y[i][j] = sqeuclidean(tfIdfTab[i], tfIdfTab[j])
-    #Y = scipy.spatial.distance.pdist(tfIdfTab, 'sqeuclidean')
+    """Matrix of squared Euclidean distances between the rows of tfIdfTab."""
+    X = np.asarray(tfIdfTab, dtype=float)
+    Y = np.zeros([len(X), len(X)])
+    for i in range(len(X)):
+        d = X[i] - X
+        Y[i] = (d * d).sum(axis=1)
     return Y
-    
-    
+
+
 def calculateGiniMatrixInitial(partition, tfIdfTab, authorIndex, varTotFois2):
-    print("Calculating Gini Matrix Initial")
+    _log("Calculating Gini Matrix Initial")
     
     Y=pdist_sqeuclidean(tfIdfTab)
     #Y = pdist(tfIdfTab, 'sqeuclidean')
 
-    print("division")
+    _log("division")
     Y = np.divide(Y, 0.0-float(len(tfIdfTab)**2))
     #return squareform(Y)
     
@@ -468,7 +485,7 @@ def calculateGiniMatrixInitial(partition, tfIdfTab, authorIndex, varTotFois2):
     
 
 def calculateGiniMatrix(partition, tfIdfTab, authorIndex, varTotFois2):
-    print("Calculating Gini Matrix")
+    _log("Calculating Gini Matrix")
     varTot = varTotFois2 /2.0
     mat = np.zeros([len(set(partition.values())), len(set(partition.values()))])
     
@@ -489,9 +506,9 @@ def calculateGiniMatrix(partition, tfIdfTab, authorIndex, varTotFois2):
         #np.sum(np.var(tfIdfTab, axis=0)   )
         mat[k,k] = 2*np.sum(np.var(partialArray, axis=0)) * len(partialArray)**2 # /  ( len(tfIdfTab)**2 *  varTot )
         
-        print(mat[k,k])
+        _log(mat[k,k])
         #np.var(tfIdfTab[:, 0] in v )      # variance des elem de content[k]
-    print("calculateGiniMatrix")
+    _log("calculateGiniMatrix")
     for i in range(len(mat)):
         for j in range(len(mat)):
             if i == j :
@@ -535,10 +552,10 @@ def calculateGiniMatrix(partition, tfIdfTab, authorIndex, varTotFois2):
     for i in range(len(mat)):
         for j in range(len(mat)):
             tsum=tsum+ mat[i][j] 
-    print(tsum)
+    _log(tsum)
     #assert(tsum<varTot*2+.00001)
     #assert(tsum>varTot*2-.00001)
-    print("Gini matrix OK")
+    _log("Gini matrix OK")
     return mat
         
 
@@ -651,27 +668,27 @@ def __one_level(graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None ) :
     
     #for node in graph.nodes() :
     #    assert(statusTab[0].node2com[node] ==statusTab[1].node2com[node] )
-    
+
+    level = _LevelAttributes(graph, statusTab, authorIndex, tfIdfTab, giniMatrix)
+
     while modif and nb_pass_done != __PASS_MAX :
         cur_mod = new_mod
         modif = False
         nb_pass_done += 1
         numNode = 0
-        print("nodes:"+str(list(graph.nodes)))
+        _log("nodes:"+str(list(graph.nodes)))
         for node in list(graph.nodes) :
             #print "#################################"
             
             if ((numNode % 20) == 0) or (numNode < 100):
-                print("NODE###########", node, numNode)
+                _log("NODE###########", node, numNode)
             numNode = numNode + 1
-            
-            initMod=__modularity(statusTab[1])
-            
+
             com_node = statusTab[0].node2com[node] #! node2com mis ou ?
             best_com = com_node
             
             best_increase = 0
-            neigh_communities = __neighcom(node, graph, statusTab, authorIndex, tfIdfTab, giniMatrix=giniMatrix)
+            neigh_communities = __neighcom(node, graph, statusTab, level)
             
             #assert(statusTab[0].node2com[node] == com_node)
             #assert(statusTab[1].node2com[node] == com_node)
@@ -806,6 +823,7 @@ def __one_level(graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None ) :
                 #raw_input("insert "+str(theWeight))
                 __insert(node, best_com, theWeight, statusTab[i])
             assert(statusTab[0].node2com[node] == statusTab[1].node2com[node])
+            level.moved(node, best_com)
             
             #raw_input()
             if best_com != com_node :
@@ -818,14 +836,14 @@ def __one_level(graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None ) :
             
             #raw_input()
         new_mod = critereCombinaison(statusTab) #__modularity(status)
-        print("Mod end of level:", new_mod)
+        _log("Mod end of level:", new_mod)
         #raw_input("aaaa")
         
         #if new_mod == cur_mod:
         #    break
         if new_mod - cur_mod < __MIN :
             break
-    pprint(statusTab)
+    _plog(statusTab)
     return new_mod
             
 def gini(u,v, N):
@@ -915,9 +933,9 @@ class Status :
         #multidim remplacer ca par la somme des differentes variances selon les attributs
         #self.total_weight = (0.0  -   np.var(theColumn)   )            #graph.size(weight = 'weight')
         
-        print("Calculating total inertia")
+        _log("Calculating total inertia")
         inertieTot = np.sum(np.var(tfIdfTab, axis=0)   )
-        print("Done:", inertieTot)
+        _log("Done:", inertieTot)
         
         self.total_weight = (0.0  - inertieTot )  #inertieTot #
         #self.total_weight = (0.0  -  len(tfIdfTab)* np.sum(np.var(tfIdfTab, axis=0)   ))
@@ -940,7 +958,7 @@ class Status :
                 #print dega, deg
                 #assert(abs(dega - deg)<.001)
                 
-                print(node,deg)
+                _log(node,deg)
                 #if deg < 0 :
                 #    raise ValueError("Bad graph type, use positive weights")
                 self.degrees[count] = deg
@@ -949,10 +967,10 @@ class Status :
                 self.internals[count] = self.loops[node]
                 count = count + 1
                 phiHuyghensSum = phiHuyghensSum + deg
-            print(phiHuyghensSum, self.total_weight)
+            _log(phiHuyghensSum, self.total_weight)
             #exit()
         else :
-            print("not implemented")
+            _log("not implemented")
             exit()
             # for node in graph.nodes() :
                 # com = part[node]
@@ -978,7 +996,7 @@ class Status :
     
     
     def inducedAttribStatusTab(self, node2com, tfIdfTab, bijection):
-        print(self)
+        _log(self)
         retrobijection = {}
         for k,v in list(bijection.items()):
             retrobijection[v] = k
@@ -1062,140 +1080,105 @@ class Status :
 
 def getLastNode2Com(statusTab):
     lastNode2com = {}
-    print("getLastNode2Com")
-    print(len(statusTab))
-    pprint(statusTab[0].node2com)
+    _log("getLastNode2Com")
+    _log(len(statusTab))
+    _plog(statusTab[0].node2com)
     
     
     for node in list(statusTab[0].node2com.keys()):
         communauteDansStatut = statusTab[0].node2com[node]
         for i in range(2, len(statusTab)):
-            pprint(statusTab[i].node2com)
+            _plog(statusTab[i].node2com)
             communauteDansStatut = statusTab[i].node2com[communauteDansStatut]
         lastNode2com[node] = communauteDansStatut
     return lastNode2com
 
-def __neighcom(node, graph, statusTab, authorIndex, tfIdfTab, giniMatrix=None) :
+class _LevelAttributes:
+    """Attribute side of __neighcom for one level, vectorised.
+
+    The attribute weight between `node` and a candidate community is the sum of
+    the Gini terms between `node` and every other node of that community. It used
+    to be computed by looping over all the nodes of the graph for every node
+    visited (O(n^2) Python operations per pass); here it is one numpy row plus a
+    bincount over an array of community numbers kept in sync with the moves.
+    Summation order is the same as the original loop (graph.nodes() order), so the
+    results are bit-for-bit identical.
+    """
+
+    def __init__(self, graph, statusTab, authorIndex, tfIdfTab, giniMatrix):
+        self.active = len(statusTab) > 1
+        if not self.active:
+            return
+        self.nodes = list(graph.nodes())
+        self.pos = {v: i for i, v in enumerate(self.nodes)}
+        self.coms = np.array([statusTab[1].node2com[v] for v in self.nodes], dtype=np.int64)
+        if giniMatrix is None:
+            # Level 0: Gini terms straight from the attribute vectors.
+            tab = np.asarray(tfIdfTab, dtype=float)
+            self.tab = tab
+            self.authorIndex = authorIndex
+            self.ordered = tab[[authorIndex[v] for v in self.nodes]]
+            self.n2 = len(tfIdfTab) ** 2
+            self.gini = None
+        else:
+            # Upper levels: Gini terms aggregated per community (see inducedGiniMatrix).
+            self.gini = np.asarray(giniMatrix)
+            self.columns = np.array(self.nodes)
+
+    def row(self, node):
+        """Gini term between node and every node of the level, in graph order."""
+        if self.gini is None:
+            u = self.tab[self.authorIndex[node]]
+            return 0.0 - ((self.ordered - u) ** 2).sum(axis=1) / self.n2
+        return self.gini[node, self.columns]
+
+    def sums(self, node):
+        """Per-community sum of the Gini terms between node and the other nodes."""
+        w = np.array(self.row(node), dtype=float)
+        w[self.pos[node]] = 0.0  # the node itself is excluded
+        return np.bincount(self.coms, weights=w)
+
+    def moved(self, node, com):
+        if self.active:
+            self.coms[self.pos[node]] = com
+
+
+def __neighcom(node, graph, statusTab, level) :
     """
     Compute the communities in the neighborood of node in the graph given
-    with the decomposition node2com
+    with the decomposition node2com.
+
+    Returns {community: array}, where index 0 is the link weight between node and
+    the community and index i>0 the attribute (Gini) weight for statusTab[i].
+    Candidates are the neighbouring communities plus the node's own.
     """
     weights = {}
-    
-    voisins = list(graph[node].items())
-    print("__neighcom")
-    print(node)
-    
-    #weights[statusTab[i].node2com[node]] = 
-    
-    for neighbor, datas in voisins :
-        #assert(datas["weight"]>0)
-        #print "for neighbor, datas in voisins :",neighbor, datas
+    node2com = statusTab[0].node2com
+
+    for neighbor, datas in graph[node].items() :
         if neighbor != node :
-            #print "neighbor", neighbor
-            #neighborcom=zeros([len(statusTab)])
-            
-            #for i in range(1,len(statusTab)):
-            ##for st in statusTab[1:]:
-            #    neighborcom[statusTab[]]
-            
-            weight = datas.get("weight", 1)
-            neighborcom = statusTab[0].node2com[neighbor]
-            #weights[neighborcom] = weights.get(neighborcom, 0) + weight
-            #weights[neighborcom] = weights.get(neighborcom, zeros([len(statusTab)]))
-            
+            neighborcom = node2com[neighbor]
             if neighborcom not in weights:
                 weights[neighborcom] = np.zeros([len(statusTab)])
-            
-            #pour le graphe
-            weights[neighborcom][0] = weights[neighborcom][0] + weight
-            assert(weights[neighborcom][0]>=0)
-            
-            #pour les autres
-            for i in range(1,len(statusTab)):
-                # le poids est le gini entre node et neighboor
-                print("test2018")
-                print(i)
-                print("node", node)
-                #print(authorIndex)
-                #print(authorIndex[node])
-                #print(tfIdfTab[authorIndex[node]][i-1])
-                #print(tfIdfTab[authorIndex[neighbor]][i-1])
-                #print(len(tfIdfTab))
-                
-                print("neighbor", neighbor)
-                
-                #statusTab[i]
-                if isinstance(giniMatrix, list):
-                    #pprint(giniMatrix)
-                    weight = giniMatrix[node][neighbor] #* statusTab[i].total_weight
-                else:
-                    #weight = gini(tfIdfTab[authorIndex[node]], tfIdfTab[authorIndex[neighbor]], len(tfIdfTab)) 
-                    print("neighboor")
-                    pprint(neighbor)
-                    weight = gini(tfIdfTab[getLastNode2Com(statusTab)[node]], tfIdfTab[getLastNode2Com(statusTab)[neighbor]], len(tfIdfTab)) 
-                    #datas.get("weight", 1)
-                #weight = gini(tfIdfTab[authorIndex[node]], tfIdfTab[authorIndex[neighbor]], len(tfIdfTab)) #datas.get("weight", 1)
-                weights[neighborcom][i]=weights[neighborcom][i] + weight
-                assert(weights[neighborcom][i] < 0.00001)
-    
-    if statusTab[0].node2com[node] not in weights :
-        weights[statusTab[0].node2com[node]] = np.zeros([len(statusTab)])
-    
-    for neighborcom in weights:
-        assert(weights[neighborcom][0]>=0)
-    
-    #IIIIIIIIICCCCCCCCCCCCCCIIIIIIIIIIII changer, mettre pour chaque sommet du graphe
-    #pour chaque sommet du graphe
-    for i in range(1,len(statusTab)): # pour chaque status
+            weights[neighborcom][0] = weights[neighborcom][0] + datas.get("weight", 1)
+
+    if node2com[node] not in weights :
+        weights[node2com[node]] = np.zeros([len(statusTab)])
+
+    for i in range(1, len(statusTab)):
+        sums = level.sums(node)
         for com in weights:
-            weights[com][i] = 0
-        for v in graph.nodes(): # pour chaque sommet du graphe
-            #print "ajout du poids de ",v,node
-            if statusTab[i].node2com[v] in weights : # si le sommet est dans une communaute voisine donc candidate
-                if v != node:
-                    # on ajoute le carre de la distance sur n carre
-                    if giniMatrix is None:
-                        #print "gini(tfIdfTab",gini(tfIdfTab[authorIndex[node]], tfIdfTab[authorIndex[v]], len(tfIdfTab))
-                        weights[statusTab[i].node2com[v]][i] = weights[statusTab[i].node2com[v]][i] + gini(tfIdfTab[authorIndex[node]], tfIdfTab[authorIndex[v]], len(tfIdfTab)) #giniMatrix[node][v]
-                    else:
-                        weights[statusTab[i].node2com[v]][i] = weights[statusTab[i].node2com[v]][i] + giniMatrix[node][v]
-                        #print "giniMatrix[node][v]",giniMatrix[node][v]
-            
-        #for com in weights:
-        #    if statusTab[i].node2com[v] in weights :
-        #        if giniMatrix != None:
-        #            weights[statusTab[i].node2com[v]][i] = weights[statusTab[i].node2com[v]] + giniMatrix[node][v]
-        #            #print "giniMatrix[node][v]",giniMatrix[node][v]
-        #        else:
-        #            #print "gini(tfIdfTab",gini(tfIdfTab[authorIndex[node]], tfIdfTab[authorIndex[v]], len(tfIdfTab))
-        #            weights[statusTab[i].node2com[v]][i] = weights[statusTab[i].node2com[v]][i] + gini(tfIdfTab[authorIndex[node]], tfIdfTab[authorIndex[v]], len(tfIdfTab)) #giniMatrix[node][v]
-                    
-            #if v in voisins :
-            #print v
-            #print graph[v]
-   
-    
-    #print "neighbor, datas"
-    #for neighbor, datas in voisins3 :
-    #    print neighbor, datas
-    #print "bloblo"
-    for i in weights:
-        #pprint(i)
-        assert(weights[i][0]>=0)
-        #try:
-        
-        #    assert(weights[i][0]>0)
-        #except:
-        #    pprint(weights)
-        #    exit()
-        # assert(weights[i][1]<=0)
-    
+            weights[com][i] = sums[com] if com < len(sums) else 0.0
+
+    for com in weights:
+        assert(weights[com][0] >= 0)
     return weights
 
 
 def tester(status):
-    #print status
+    # Consistency check, O(n) per call and called on every move: debug only.
+    if not DEBUG:
+        return
     if (-1 not in list(status.node2com.values())):
         if len(set(status.node2com.values())) == 1 :
             #somme des internals == total_weight
@@ -1357,7 +1340,7 @@ def __modularity(status) :
                 #print community, (abs(in_degree) / abs(links) + ((abs(degree) / (2.*links))**2))
                 #print "appen",result
             else:
-                print("!!!!! modattr links == 0")
+                _log("!!!!! modattr links == 0")
                 exit()
         else:
             if links != 0 :
@@ -1366,7 +1349,7 @@ def __modularity(status) :
                 #print community,  in_degree / links - ((degree / (2.*links))**2)
                 #print "appen",result
             else:
-                print("!!!!! mod newman links == 0")
+                _log("!!!!! mod newman links == 0")
                 exit()
         
     #print "result", result

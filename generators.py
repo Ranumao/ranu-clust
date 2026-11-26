@@ -5,12 +5,74 @@ graph. Users can override them; values are validated to keep the server responsi
 """
 
 import inspect
+import itertools
 import numbers
+import random
 import threading
 
 import networkx as nx
 
 from errors import ApiError
+
+
+def attributed_two_cities(n_per_group=10, p_same_age=0.7, p_other_age=0.5,
+                          p_between_cities=0.01, spread=4.0, seed=42):
+    """Demo graph for clustering on links + numeric node attributes.
+
+    A small social network in two cities, Lyon and Brest. Each city has young
+    people (age about 28, income about 24 k) and seniors (age about 58, income
+    about 42 k): 4 groups of `n_per_group` people. Labels give the truth, e.g.
+    "Lyon J3" (young) or "Brest S7" (senior); hover a node to see its attributes.
+
+    * Links: dense inside a city (a bit denser between people of the same age,
+      `p_same_age` vs `p_other_age`), almost none between cities.
+    * Attributes `age` and `revenu`: depend only on the age group, with a
+      standard deviation of `spread`.
+
+    What the clustering methods see:
+
+    * Louvain uses the links only: it finds the 2 cities.
+    * 2-mod Louvain combines links and attributes (graph modularity + inertia
+      modularity): it finds the 4 groups, city x age.
+
+    Parameters
+    ----------
+    n_per_group : int
+        People per (city, age) group; the graph has 4 * n_per_group nodes.
+    p_same_age, p_other_age : float
+        Link probability inside a city, between people of the same / another age group.
+    p_between_cities : float
+        Link probability between two people of different cities.
+    spread : float
+        Standard deviation of the attributes inside a group.
+    seed : int
+        Random seed (same seed = same graph).
+    """
+    if not 1 <= n_per_group <= MAX_NODES // 4:
+        raise ValueError("n_per_group must be between 1 and %d" % (MAX_NODES // 4))
+    rnd = random.Random(seed)
+    profiles = (("J", 28.0, 24.0), ("S", 58.0, 42.0))  # (label, mean age, mean income in k)
+    G = nx.Graph()
+    people = []
+    for city in ("Lyon", "Brest"):
+        for tag, age, income in profiles:
+            for i in range(1, n_per_group + 1):
+                name = "%s %s%d" % (city, tag, i)
+                G.add_node(name, age=round(rnd.gauss(age, spread), 1),
+                           revenu=round(rnd.gauss(income, spread), 1))
+                people.append((name, city, tag))
+    for (a, city_a, tag_a), (b, city_b, tag_b) in itertools.combinations(people, 2):
+        if city_a != city_b:
+            p = p_between_cities
+        else:
+            p = p_same_age if tag_a == tag_b else p_other_age
+        if rnd.random() < p:
+            G.add_edge(a, b)
+    return G
+
+
+# Generators of this application, listed first in the library.
+CUSTOM = {"attributed_two_cities": attributed_two_cities}
 
 # Example arguments for generators whose parameters have no default.
 # Random generators also get seed=42 automatically (see _defaults) so that the
@@ -78,6 +140,8 @@ class GeneratorError(ApiError):
 
 
 def _function(name):
+    if name in CUSTOM:
+        return CUSTOM[name]
     func = getattr(nx.generators, name, None)
     if name.startswith("_") or func is None or inspect.ismodule(func) \
             or inspect.isclass(func) or not callable(func):
@@ -190,7 +254,7 @@ def catalogue():
     with _catalogue_lock:
         if _catalogue is None:
             result = []
-            for name, func in inspect.getmembers(nx.generators):
+            for name, func in list(CUSTOM.items()) + inspect.getmembers(nx.generators):
                 if _function(name) is None:
                     continue
                 defaults = _defaults(name, func)
