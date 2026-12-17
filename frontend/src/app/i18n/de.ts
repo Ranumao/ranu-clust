@@ -23,9 +23,13 @@ export const DE = {
     gestures: 'Mausrad: Zoom · Hintergrund ziehen: Ansicht verschieben · Knoten ziehen: Knoten verschieben',
     communities: '{{method}}: {{count}} Communities',
     attributesUsed: '{{text}} (Attribute: {{attributes}})',
-    defaultGraph: 'Standard',
-    modifyGraph: 'Bearbeiten (alte Seite)',
-    onlyAttributes: 'Clustering nur nach Attributen'
+    noClustering: 'Ohne Clustering',
+    onlyAttributes: 'Clustering nur nach Attributen',
+    apply: 'Anwenden',
+    notApplied: 'Nicht angewendet',
+    cancelChanges: 'Abbrechen',
+    cancelChangesHint: 'Zurück zu den Werten des angezeigten Graphen (Esc)',
+    exampleValuesUsed: 'Beispielwerte'
   },
   arrayEditor: {
     addItem: 'Element hinzufügen',
@@ -47,7 +51,17 @@ export const DE = {
     saved: 'Gespeicherte Graphen',
     library: 'Bibliothek',
     delete: 'Löschen',
-    confirmDelete: 'Diesen Graphen löschen?'
+    confirmDelete: 'Diesen Graphen löschen?',
+    importTitle: 'Graph importieren',
+    importHelp: 'GraphML, GEXF, GML, Pajek (.net), JSON node-link oder CSV/TSV-Kantenliste <code>source,target[,weight]</code>. 2-mod-Louvain verwendet die numerischen Knotenattribute.',
+    importFile: 'Graphdatei',
+    importNodes: 'Knotenattribute (optionale CSV)',
+    importNodesHelp: 'Kopfzeile, dann eine Zeile pro Knoten: id,attribut1,attribut2,…',
+    importName: 'Name',
+    importButton: 'Importieren',
+    imported: '{{name}} importiert: {{nodes}} Knoten, {{edges}} Kanten.',
+    importAttributes: 'Numerische Attribute: {{attributes}}.',
+    importNoAttributes: 'Kein numerisches Attribut: 2-mod-Louvain verwendet den Grad.'
   },
   edit: {
     edition: 'Bearbeitung',
@@ -64,7 +78,36 @@ export const DE = {
     colTarget: 'Ziel',
     colValue: 'Wert',
     colLabel: 'Bezeichnung',
-    colName: 'Name'
+    saveAsNew: 'Als neuen Graphen speichern',
+    saving: 'Wird gespeichert…',
+    revert: 'Änderungen verwerfen',
+    confirmRevert: 'Alle nicht gespeicherten Änderungen verwerfen?',
+    confirmLeave: 'Einige Änderungen sind nicht gespeichert. Trotzdem verlassen?',
+    viewGraph: 'Graph anzeigen',
+    loading: 'Wird geladen…',
+    unsaved: 'Nicht gespeicherte Änderungen',
+    allSaved: 'Alles gespeichert',
+    notStored: 'Generierter Graph, noch nicht gespeichert',
+    generatedHelp: 'Dieser Graph stammt aus einem Generator: Beim Speichern entsteht ein neuer Graph in der Liste, mit deinen Änderungen.',
+    addNode: 'Knoten hinzufügen',
+    addLink: 'Kante hinzufügen',
+    deleteSelected: 'Auswahl löschen ({{count}})',
+    deletedNodes: '{{nodes}} Knoten gelöscht, mit ihren {{links}} Kante(n).',
+    deletedLinks: '{{count}} Kante(n) gelöscht.',
+    renamedInLinks: '{{count}} Kantenende(n) ebenfalls umbenannt.',
+    addAttribute: 'Attribut hinzufügen',
+    attributeName: 'Attributname',
+    attributeExists: 'Die Spalte {{name}} existiert bereits.',
+    shortcutSave: 'Strg+S',
+    shortcuts: 'Strg+S: speichern · in einer Tabelle: Doppelklick oder Tippen zum Bearbeiten, Esc bricht die Eingabe ab, Strg+Z / Strg+Y macht sie rückgängig / wiederholt sie · ein leeres Attribut wird entfernt.',
+    problems: '{{count}} Problem(e) vor dem Speichern zu beheben:',
+    cannotSave: 'Speichern nicht möglich: {{count}} Problem(e) zu beheben.',
+    errEmptyLabel: 'Knoten Nr. {{row}}: leere Bezeichnung',
+    errDuplicateLabel: 'Knoten {{label}}: doppelte Bezeichnung',
+    errMissingEnd: 'Kante Nr. {{row}}: Quelle oder Ziel fehlt',
+    errUnknownNode: 'Kante Nr. {{row}}: unbekannter Knoten {{label}}',
+    errBadValue: 'Kante Nr. {{row}}: Das Gewicht muss eine positive Zahl sein',
+    errDuplicateLink: 'Kante Nr. {{row}}: {{source}}–{{target}} existiert bereits'
   },
   about: {
     madeBy: 'Erstellt von',
@@ -74,7 +117,18 @@ export const DE = {
     githubTitle: 'GitHub-Repository (öffnet in einem neuen Tab)',
     backend: 'Backend (Python 3.10)',
     frontend: 'Frontend',
-    louvain: 'Louvain (community.py) und 2-mod-Louvain (louvainPara.py)'
+    louvain: 'Louvain (community.py) und 2-mod-Louvain (louvainPara.py)',
+    references: 'Literatur',
+    opensNewTab: 'öffnet sich in einem neuen Tab',
+    ref: {
+      louvain: 'Louvain',
+      modularity: 'Modularität',
+      twoModLouvain: '2-mod-Louvain',
+      thesis: 'Dissertation',
+      anc: 'ANC-Generator',
+      networkx: 'NetworkX',
+      d3: 'D3'
+    }
   },
   errors: {
     empty_key: 'Kein Graph ausgewählt.',
@@ -91,6 +145,13 @@ export const DE = {
     unsupported_type: '{{param}}: Werttyp wird nicht unterstützt.',
     generator_failed: '{{name}}{{args}}: {{detail}}',
     not_a_graph: '{{name}} liefert keinen Graphen.',
-    graph_too_large: 'Graph zu groß ({{nodes}} Knoten, {{edges}} Kanten; max. {{maxNodes}} Knoten, {{maxEdges}} Kanten).'
+    graph_too_large: 'Graph zu groß ({{nodes}} Knoten, {{edges}} Kanten; max. {{maxNodes}} Knoten, {{maxEdges}} Kanten).',
+    no_file: 'Keine Datei ausgewählt.',
+    unsupported_format: 'Dateityp {{ext}} wird nicht unterstützt (erlaubt: {{formats}}).',
+    unsafe_xml: 'XML-Dateien mit DOCTYPE oder Entitäten werden abgelehnt.',
+    parse_failed: 'Datei kann nicht gelesen werden: {{detail}}',
+    bad_weight: 'Kante {{edge}}: Das Gewicht muss eine positive Zahl sein ({{weight}}).',
+    empty_graph: 'Die Datei enthält keinen Graphen.',
+    file_too_large: 'Datei zu groß (max. {{max}} MB).'
   }
 };

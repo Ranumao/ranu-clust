@@ -27,6 +27,19 @@ export interface SaveResult {
   keyUrl: string;
 }
 
+export interface ImportResult {
+  keyUrl: string;
+  name: string;
+  nodes: number;
+  edges: number;
+  /** Numeric node attributes, usable by 2-mod Louvain. */
+  attributes: string[];
+}
+
+/** File types accepted by POST /api/v1/import. */
+export const IMPORT_FORMATS = ['.graphml', '.gexf', '.gml', '.net', '.json', '.csv', '.tsv', '.txt'];
+export const EDGE_LIST_FORMATS = ['.csv', '.tsv', '.txt'];
+
 const endpoint = '/api/v1/';
 
 @Injectable({ providedIn: 'root' })
@@ -68,5 +81,18 @@ export class RestService {
 
   deleteGraph(key: string): Observable<unknown> {
     return this.http.delete(endpoint + 'restgraph/' + encodeURIComponent(key));
+  }
+
+  /** Import a graph file (and, with a CSV edge list, an optional CSV of node attributes). */
+  importGraph(file: File, nodes: File | null, name: string): Observable<ImportResult> {
+    const form = new FormData();
+    form.append('file', file);
+    if (nodes) {
+      form.append('nodes', nodes);
+    }
+    if (name.trim()) {
+      form.append('name', name.trim());
+    }
+    return this.http.post<ImportResult>(endpoint + 'import', form);
   }
 }

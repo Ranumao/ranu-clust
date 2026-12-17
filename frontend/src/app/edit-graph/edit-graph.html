@@ -1,43 +1,124 @@
 <nav aria-label="breadcrumb">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a routerLink="/listGraphs">{{ 'common.list' | translate }}</a></li>
-    <li class="breadcrumb-item"><a [routerLink]="['/viewGraph', key()]">{{ graphName() || key() }}</a></li>
+    <li class="breadcrumb-item"><a [routerLink]="['/viewGraph', key()]"
+        [queryParams]="generatorParams() ? { params: generatorParams() } : {}">{{ graphName() || key() }}</a></li>
     <li class="breadcrumb-item active" aria-current="page">{{ 'edit.edition' | translate }}</li>
   </ol>
 </nav>
 
+<!-- Save bar: state of the changes and actions, always above the tabs. -->
+<div class="save-bar">
+  <button type="button" class="btn btn-sm icon-label mr-2" (click)="saveGraph()" [disabled]="!canSave()"
+    [class.btn-primary]="canSave()" [class.btn-outline-secondary]="!canSave()" [title]="'edit.shortcutSave' | translate">
+    <i class="fas" [class.fa-save]="!saving()" [class.fa-spinner]="saving()" [class.fa-spin]="saving()"
+      aria-hidden="true"></i>{{ (saving() ? 'edit.saving' : isGenerated() ? 'edit.saveAsNew' : 'edit.save') | translate }}
+  </button>
+  @if (dirty()) {
+  <button type="button" class="btn btn-sm btn-outline-secondary icon-label mr-2" (click)="revert()"
+    [disabled]="saving()"><i class="fas fa-undo" aria-hidden="true"></i>{{ 'edit.revert' | translate }}</button>
+  }
+  <a class="btn btn-sm btn-link icon-label mr-2" [routerLink]="['/viewGraph', key()]"
+    [queryParams]="generatorParams() ? { params: generatorParams() } : {}"><i class="fas fa-project-diagram"
+      aria-hidden="true"></i>{{ 'edit.viewGraph' | translate }}</a>
+
+  <span class="small save-state" role="status">
+    @if (loading()) {
+    <span class="text-muted">{{ 'edit.loading' | translate }}</span>
+    } @else if (dirty()) {
+    <span class="badge badge-warning">{{ 'edit.unsaved' | translate }}</span>
+    } @else if (isGenerated()) {
+    <span class="text-muted">{{ 'edit.notStored' | translate }}</span>
+    } @else {
+    <span class="text-success icon-label"><i class="fas fa-check" aria-hidden="true"></i>{{ 'edit.allSaved' | translate
+      }}</span>
+    }
+  </span>
+</div>
+
+@if (messages().length) {
+<div class="alert alert-warning small py-2 problems" role="alert">
+  <div>{{ 'edit.problems' | translate: { count: messages().length } }}</div>
+  <ul class="mb-0">
+    @for (p of shownProblems(); track $index) {
+    <li><a href="#" (click)="$event.preventDefault(); goTo(p)">{{ problemText(p) }}</a></li>
+    }
+    @if (messages().length > shownProblems().length) {
+    <li>…</li>
+    }
+  </ul>
+</div>
+}
+
 <ul class="nav nav-tabs" role="tablist">
   <li class="nav-item">
     <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'general'"
-            [attr.aria-selected]="tab() === 'general'" (click)="tab.set('general')">{{ 'edit.generalities' | translate }}</button>
+      [attr.aria-selected]="tab() === 'general'" (click)="selectTab('general')">{{ 'edit.generalities' | translate
+      }}</button>
   </li>
   <li class="nav-item">
     <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'nodes'"
-            [attr.aria-selected]="tab() === 'nodes'" (click)="tab.set('nodes')">{{ 'edit.nodes' | translate }}</button>
+      [attr.aria-selected]="tab() === 'nodes'" (click)="selectTab('nodes')">{{ 'edit.nodes' | translate }}
+      <span class="badge badge-light">{{ nodes().length }}</span>
+      @if (nodeProblems()) {
+      <span class="badge badge-danger">{{ nodeProblems() }}</span>
+      }
+    </button>
   </li>
   <li class="nav-item">
     <button type="button" class="nav-link" role="tab" [class.active]="tab() === 'links'"
-            [attr.aria-selected]="tab() === 'links'" (click)="tab.set('links')">{{ 'edit.linksWeights' | translate }}</button>
+      [attr.aria-selected]="tab() === 'links'" (click)="selectTab('links')">{{ 'edit.linksWeights' | translate }}
+      <span class="badge badge-light">{{ links().length }}</span>
+      @if (linkProblems()) {
+      <span class="badge badge-danger">{{ linkProblems() }}</span>
+      }
+    </button>
   </li>
 </ul>
 
 <div class="tab-body" role="tabpanel">
   @switch (tab()) {
-    @case ('general') {
-      <input name="graphName" class="form-control graph-name" [(ngModel)]="graphName"
-             [placeholder]="'edit.graphName' | translate" [attr.aria-label]="'edit.graphName' | translate">
-    }
-    @case ('nodes') {
-      <h2>{{ 'edit.nodes' | translate }}</h2>
-      <ag-grid-angular class="grid" [theme]="theme" [rowData]="nodes()"
-                       [columnDefs]="nodeColumnDefs()" [defaultColDef]="defaultColDef" />
-    }
-    @case ('links') {
-      <h2>{{ 'edit.linksWeights' | translate }}</h2>
-      <ag-grid-angular class="grid" [theme]="theme" [rowData]="links()"
-                       [columnDefs]="linkColumnDefs()" [defaultColDef]="defaultColDef" />
-    }
+  @case ('general') {
+  <label for="graphName" class="small">{{ 'edit.graphName' | translate }}</label>
+  <input id="graphName" name="graphName" class="form-control graph-name" [ngModel]="graphName()"
+    (ngModelChange)="onNameChange($event)" [placeholder]="'edit.graphName' | translate"
+    [class.is-invalid]="!loading() && !graphName().trim()" (keydown.enter)="saveGraph()">
+  @if (isGenerated()) {
+  <p class="small text-muted mt-2 mb-0">{{ 'edit.generatedHelp' | translate }}</p>
   }
+  }
+  @case ('nodes') {
+  <div class="grid-toolbar">
+    <button type="button" class="btn btn-sm btn-outline-primary icon-label mr-2" (click)="addNode()"><i
+        class="fas fa-plus" aria-hidden="true"></i>{{ 'edit.addNode' | translate }}</button>
+    <button type="button" class="btn btn-sm btn-outline-danger icon-label mr-3" (click)="deleteNodes()"
+      [disabled]="!selectedNodes()"><i class="fas fa-trash-alt" aria-hidden="true"></i>{{ 'edit.deleteSelected' |
+      translate: { count: selectedNodes() } }}</button>
+    <form class="form-inline d-inline-flex" (ngSubmit)="addAttribute()">
+      <input class="form-control form-control-sm mr-1" name="newAttribute" [(ngModel)]="newAttribute" size="14"
+        [placeholder]="'edit.attributeName' | translate" [attr.aria-label]="'edit.attributeName' | translate">
+      <button type="submit" class="btn btn-sm btn-outline-secondary icon-label"><i class="fas fa-columns"
+          aria-hidden="true"></i>{{ 'edit.addAttribute' | translate }}</button>
+    </form>
+  </div>
+  <ag-grid-angular class="grid" [theme]="theme" [rowData]="nodes()" [columnDefs]="nodeColumnDefs()"
+    [defaultColDef]="defaultColDef" [getRowId]="getRowId" [rowSelection]="rowSelection"
+    [undoRedoCellEditing]="true" [stopEditingWhenCellsLoseFocus]="true" (gridReady)="onNodesReady($event)"
+    (cellValueChanged)="onNodeChanged($event)" (selectionChanged)="onSelectionChanged('nodes')" />
+  }
+  @case ('links') {
+  <div class="grid-toolbar">
+    <button type="button" class="btn btn-sm btn-outline-primary icon-label mr-2" (click)="addLink()"><i
+        class="fas fa-plus" aria-hidden="true"></i>{{ 'edit.addLink' | translate }}</button>
+    <button type="button" class="btn btn-sm btn-outline-danger icon-label" (click)="deleteLinks()"
+      [disabled]="!selectedLinks()"><i class="fas fa-trash-alt" aria-hidden="true"></i>{{ 'edit.deleteSelected' |
+      translate: { count: selectedLinks() } }}</button>
+  </div>
+  <ag-grid-angular class="grid" [theme]="theme" [rowData]="links()" [columnDefs]="linkColumnDefs()"
+    [defaultColDef]="defaultColDef" [getRowId]="getRowId" [rowSelection]="rowSelection"
+    [undoRedoCellEditing]="true" [stopEditingWhenCellsLoseFocus]="true" (gridReady)="onLinksReady($event)"
+    (cellValueChanged)="onLinkChanged($event)" (selectionChanged)="onSelectionChanged('links')" />
+  }
+  }
+  <p class="small text-muted mt-2 mb-0">{{ 'edit.shortcuts' | translate }}</p>
 </div>
-
-<button type="button" class="btn btn-primary icon-label" (click)="saveGraph()"><i class="fas fa-save" aria-hidden="true"></i>{{ 'edit.save' | translate }}</button>

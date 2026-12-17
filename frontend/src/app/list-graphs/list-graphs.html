@@ -10,6 +10,35 @@
            class="form-control" [attr.aria-label]="'list.search' | translate">
   </div>
 
+  <details class="card import-card">
+    <summary class="card-header icon-label"><i class="fas fa-file-import" aria-hidden="true"></i>{{ 'list.importTitle' | translate }}</summary>
+    <form class="card-body" (ngSubmit)="importGraph()">
+      <p class="small text-muted" [innerHTML]="'list.importHelp' | translate"></p>
+      <div class="form-group">
+        <label class="small" for="import-file">{{ 'list.importFile' | translate }}</label>
+        <input type="file" class="form-control-file" id="import-file" [accept]="accept"
+               (change)="onFile($event, 'graph')">
+      </div>
+      @if (isEdgeList()) {
+        <div class="form-group">
+          <label class="small" for="import-nodes">{{ 'list.importNodes' | translate }}</label>
+          <input type="file" class="form-control-file" id="import-nodes" [accept]="edgeListAccept"
+                 (change)="onFile($event, 'nodes')">
+          <small class="form-text text-muted">{{ 'list.importNodesHelp' | translate }}</small>
+        </div>
+      }
+      <div class="form-group">
+        <label class="small" for="import-name">{{ 'list.importName' | translate }}</label>
+        <input type="text" class="form-control form-control-sm import-name" id="import-name" name="importName"
+               [ngModel]="importName()" (ngModelChange)="importName.set($event)">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm icon-label" [disabled]="!importFile() || importing()">
+        <i class="fas" [class.fa-upload]="!importing()" [class.fa-spinner]="importing()" [class.fa-spin]="importing()"
+           aria-hidden="true"></i>{{ 'list.importButton' | translate }}
+      </button>
+    </form>
+  </details>
+
   <h5 class="icon-label section-title"><i class="fas fa-database" aria-hidden="true"></i>{{ 'list.saved' | translate }}</h5>
   <ul class="list-group">
     @for (graph of graphs() | filter: searchText(); track graph.keyUrl) {

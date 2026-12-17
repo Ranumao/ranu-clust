@@ -24,9 +24,13 @@ export const EN = {
     gestures: 'Wheel: zoom · drag the background: pan · drag a node: move it',
     communities: '{{method}}: {{count}} communities',
     attributesUsed: '{{text}} (attributes: {{attributes}})',
-    defaultGraph: 'Default',
-    modifyGraph: 'Modify graph',
-    onlyAttributes: 'Only attributes clustering'
+    noClustering: 'No clustering',
+    onlyAttributes: 'Only attributes clustering',
+    apply: 'Apply',
+    notApplied: 'Not applied',
+    cancelChanges: 'Cancel',
+    cancelChangesHint: 'Back to the values of the drawn graph (Esc)',
+    exampleValuesUsed: 'example values'
   },
   arrayEditor: {
     addItem: 'Add an item',
@@ -48,7 +52,17 @@ export const EN = {
     saved: 'Saved graphs',
     library: 'Library',
     delete: 'Delete',
-    confirmDelete: 'Delete this graph?'
+    confirmDelete: 'Delete this graph?',
+    importTitle: 'Import a graph',
+    importHelp: 'GraphML, GEXF, GML, Pajek (.net), JSON node-link, or a CSV/TSV edge list <code>source,target[,weight]</code>. Numeric node attributes are used by 2-mod Louvain.',
+    importFile: 'Graph file',
+    importNodes: 'Node attributes (optional CSV)',
+    importNodesHelp: 'Header then one row per node: id,attribute1,attribute2,…',
+    importName: 'Name',
+    importButton: 'Import',
+    imported: '{{name}} imported: {{nodes}} nodes, {{edges}} links.',
+    importAttributes: 'Numeric attributes: {{attributes}}.',
+    importNoAttributes: 'No numeric attribute: 2-mod Louvain will use the degree.'
   },
   edit: {
     edition: 'Edition',
@@ -65,7 +79,36 @@ export const EN = {
     colTarget: 'Target',
     colValue: 'Value',
     colLabel: 'Label',
-    colName: 'Name'
+    saveAsNew: 'Save as a new graph',
+    saving: 'Saving…',
+    revert: 'Discard changes',
+    confirmRevert: 'Discard all unsaved changes?',
+    confirmLeave: 'Some changes are not saved. Leave anyway?',
+    viewGraph: 'View graph',
+    loading: 'Loading…',
+    unsaved: 'Unsaved changes',
+    allSaved: 'All changes saved',
+    notStored: 'Generated graph, not saved yet',
+    generatedHelp: 'This graph comes from a generator: saving it creates a new graph in the list, with your changes.',
+    addNode: 'Add a node',
+    addLink: 'Add a link',
+    deleteSelected: 'Delete selection ({{count}})',
+    deletedNodes: '{{nodes}} node(s) deleted, with their {{links}} link(s).',
+    deletedLinks: '{{count}} link(s) deleted.',
+    renamedInLinks: '{{count}} link end(s) renamed too.',
+    addAttribute: 'Add attribute',
+    attributeName: 'Attribute name',
+    attributeExists: 'The column {{name}} already exists.',
+    shortcutSave: 'Ctrl+S',
+    shortcuts: 'Ctrl+S: save · in a table: double-click or type to edit, Esc to cancel the entry, Ctrl+Z / Ctrl+Y to undo / redo it · an empty attribute is removed.',
+    problems: '{{count}} problem(s) to fix before saving:',
+    cannotSave: 'Cannot save: {{count}} problem(s) to fix.',
+    errEmptyLabel: 'Node #{{row}}: empty label',
+    errDuplicateLabel: 'Node {{label}}: duplicate label',
+    errMissingEnd: 'Link #{{row}}: missing source or target',
+    errUnknownNode: 'Link #{{row}}: unknown node {{label}}',
+    errBadValue: 'Link #{{row}}: the weight must be a positive number',
+    errDuplicateLink: 'Link #{{row}}: {{source}}–{{target}} already exists'
   },
   about: {
     madeBy: 'Made by',
@@ -75,7 +118,18 @@ export const EN = {
     githubTitle: 'GitHub repository (opens in a new tab)',
     backend: 'Backend (Python 3.10)',
     frontend: 'Frontend',
-    louvain: 'Louvain (community.py) and 2-mod Louvain (louvainPara.py)'
+    louvain: 'Louvain (community.py) and 2-mod Louvain (louvainPara.py)',
+    references: 'References',
+    opensNewTab: 'opens in a new tab',
+    ref: {
+      louvain: 'Louvain',
+      modularity: 'Modularity',
+      twoModLouvain: '2-mod Louvain',
+      thesis: 'Thesis',
+      anc: 'ANC generator',
+      networkx: 'NetworkX',
+      d3: 'D3'
+    }
   },
   errors: {
     empty_key: 'No graph selected.',
@@ -92,6 +146,13 @@ export const EN = {
     unsupported_type: '{{param}}: unsupported value type.',
     generator_failed: '{{name}}{{args}}: {{detail}}',
     not_a_graph: '{{name}} does not return a graph.',
-    graph_too_large: 'Graph too large ({{nodes}} nodes, {{edges}} edges; max {{maxNodes}} nodes, {{maxEdges}} edges).'
+    graph_too_large: 'Graph too large ({{nodes}} nodes, {{edges}} edges; max {{maxNodes}} nodes, {{maxEdges}} edges).',
+    no_file: 'No file selected.',
+    unsupported_format: 'Unsupported file type {{ext}} (accepted: {{formats}}).',
+    unsafe_xml: 'XML files with a DOCTYPE or entities are refused.',
+    parse_failed: 'Cannot read the file: {{detail}}',
+    bad_weight: 'Link {{edge}}: the weight must be a positive number ({{weight}}).',
+    empty_graph: 'The file contains no graph.',
+    file_too_large: 'File too large (max {{max}} MB).'
   }
 };

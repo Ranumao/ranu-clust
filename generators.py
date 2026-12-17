@@ -71,13 +71,60 @@ def attributed_two_cities(n_per_group=10, p_same_age=0.7, p_other_age=0.5,
     return G
 
 
+def anc_graph(n=300, k=3, sigmas=None, theta=0.0, nb_rep=30,
+              e_wth_max=6, e_btw_max=3, mte=2000, seed=42):
+    """ANC benchmark: attributed graph with communities (Largeron et al., 2015).
+
+    C. Largeron, P.-N. Mougel, R. Rabbany, O. R. Zaiane, "Generating Attributed
+    Networks with Communities", PLoS ONE 10(4), 2015, doi:10.1371/journal.pone.0122777.
+
+    Each vertex gets one numeric attribute per entry of `sigmas` (a1, a2, ...),
+    drawn from N(0, sigma). Communities are seeded by K-medoids on the attributes;
+    every other vertex joins the community whose representatives are closest in
+    attribute space (or a random one with probability `theta`), then links to its
+    community by preferential attachment and to close vertices of other
+    communities. The true community is the text attribute `community` (C1..CK),
+    shown in the node tooltip and ignored by the clustering methods.
+
+    Parameters
+    ----------
+    n : int
+        Number of vertices.
+    k : int
+        Number of communities.
+    sigmas : list of float
+        Standard deviation of each attribute (paper: [1, 7]).
+    theta : float
+        Probability that a vertex joins a random community instead of the closest
+        one: noise between attributes and structure (paper: 0 to 0.5).
+    nb_rep : int
+        Maximal number of representatives per community (k * nb_rep <= n).
+    e_wth_max : int
+        Maximal number of within-community edges of a new vertex (>= 1).
+    e_btw_max : int
+        Maximal number of between-community edges of a new vertex (<= e_wth_max).
+    mte : int
+        Minimal number of edges: triadic closure inside communities adds edges
+        until it is reached (0 = none; the paper uses up to 10 * n). It makes
+        the communities denser: below about 5 edges per vertex, the graph is too
+        sparse for its communities to show in the links alone.
+    seed : int
+        Random seed (same seed = same graph).
+    """
+    import anc
+    return anc.anc_graph(n=n, k=k, sigmas=[1.0, 7.0] if sigmas is None else sigmas,
+                         theta=theta, nb_rep=nb_rep, e_wth_max=e_wth_max,
+                         e_btw_max=e_btw_max, mte=mte, seed=seed, max_edges=MAX_EDGES)
+
+
 # Generators of this application, listed first in the library.
-CUSTOM = {"attributed_two_cities": attributed_two_cities}
+CUSTOM = {"attributed_two_cities": attributed_two_cities, "anc_graph": anc_graph}
 
 # Example arguments for generators whose parameters have no default.
 # Random generators also get seed=42 automatically (see _defaults) so that the
 # same graph is rebuilt when clustering is requested afterwards.
 PRESETS = {
+    "anc_graph": {"sigmas": [1, 7]},
     "LCF_graph": {"n": 14, "shift_list": [5, -5], "repeats": 7},
     "LFR_benchmark_graph": {"n": 250, "tau1": 3, "tau2": 1.5, "mu": 0.1,
                             "average_degree": 5, "min_community": 20, "seed": 10},
@@ -191,13 +238,17 @@ def _defaults(name, func):
     return values
 
 
-def _check(value, path):
+# Parameters allowed above MAX_INT, with their own bound (the generator checks them too).
+PARAM_LIMITS = {"anc_graph": {"n": MAX_NODES, "mte": MAX_EDGES}}
+
+
+def _check(value, path, limit=MAX_INT):
     if isinstance(value, bool) or value is None or isinstance(value, str):
         return
     if isinstance(value, numbers.Number):
-        if abs(value) > MAX_INT:
-            raise GeneratorError("value_too_large", "%s: value too large (max %d)" % (path, MAX_INT),
-                                 param=path, max=MAX_INT)
+        if abs(value) > limit:
+            raise GeneratorError("value_too_large", "%s: value too large (max %d)" % (path, limit),
+                                 param=path, max=limit)
         return
     if isinstance(value, list):
         if len(value) > MAX_INT:
@@ -219,7 +270,7 @@ def build(name, overrides=None):
     for key, value in (overrides or {}).items():
         if key not in kwargs:
             raise GeneratorError("unknown_param", "unknown parameter: " + key, param=key)
-        _check(value, key)
+        _check(value, key, PARAM_LIMITS.get(name, {}).get(key, MAX_INT))
         kwargs[key] = value
     try:
         g = func(**kwargs)

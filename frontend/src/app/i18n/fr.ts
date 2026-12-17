@@ -23,9 +23,13 @@ export const FR = {
     gestures: 'Molette : zoom · glisser le fond : déplacer la vue · glisser un nœud : le déplacer',
     communities: '{{method}} : {{count}} communautés',
     attributesUsed: '{{text}} (attributs : {{attributes}})',
-    defaultGraph: 'Défaut',
-    modifyGraph: 'Modifier (ancienne page)',
-    onlyAttributes: 'Clustering sur les attributs seuls'
+    noClustering: 'Sans clustering',
+    onlyAttributes: 'Clustering sur les attributs seuls',
+    apply: 'Appliquer',
+    notApplied: 'Non appliqué',
+    cancelChanges: 'Annuler',
+    cancelChangesHint: 'Revenir aux valeurs du graphe affiché (Échap)',
+    exampleValuesUsed: 'valeurs d\'exemple'
   },
   arrayEditor: {
     addItem: 'Ajouter un élément',
@@ -47,7 +51,17 @@ export const FR = {
     saved: 'Graphes enregistrés',
     library: 'Bibliothèque',
     delete: 'Supprimer',
-    confirmDelete: 'Supprimer ce graphe ?'
+    confirmDelete: 'Supprimer ce graphe ?',
+    importTitle: 'Importer un graphe',
+    importHelp: 'GraphML, GEXF, GML, Pajek (.net), JSON node-link, ou liste de liens CSV/TSV <code>source,target[,weight]</code>. Les attributs numériques des nœuds sont utilisés par Louvain 2-mod.',
+    importFile: 'Fichier du graphe',
+    importNodes: 'Attributs des nœuds (CSV facultatif)',
+    importNodesHelp: 'En-tête puis une ligne par nœud : id,attribut1,attribut2,…',
+    importName: 'Nom',
+    importButton: 'Importer',
+    imported: '{{name}} importé : {{nodes}} nœuds, {{edges}} liens.',
+    importAttributes: 'Attributs numériques : {{attributes}}.',
+    importNoAttributes: 'Aucun attribut numérique : Louvain 2-mod utilisera le degré.'
   },
   edit: {
     edition: 'Édition',
@@ -64,7 +78,36 @@ export const FR = {
     colTarget: 'Cible',
     colValue: 'Valeur',
     colLabel: 'Libellé',
-    colName: 'Nom'
+    saveAsNew: 'Enregistrer comme nouveau graphe',
+    saving: 'Enregistrement…',
+    revert: 'Annuler les modifications',
+    confirmRevert: 'Abandonner toutes les modifications non enregistrées ?',
+    confirmLeave: 'Des modifications ne sont pas enregistrées. Quitter quand même ?',
+    viewGraph: 'Voir le graphe',
+    loading: 'Chargement…',
+    unsaved: 'Modifications non enregistrées',
+    allSaved: 'Tout est enregistré',
+    notStored: 'Graphe généré, pas encore enregistré',
+    generatedHelp: 'Ce graphe vient d\'un générateur : l\'enregistrer crée un nouveau graphe dans la liste, avec tes modifications.',
+    addNode: 'Ajouter un nœud',
+    addLink: 'Ajouter un lien',
+    deleteSelected: 'Supprimer la sélection ({{count}})',
+    deletedNodes: '{{nodes}} nœud(s) supprimé(s), avec leurs {{links}} lien(s).',
+    deletedLinks: '{{count}} lien(s) supprimé(s).',
+    renamedInLinks: '{{count}} extrémité(s) de lien renommée(s) aussi.',
+    addAttribute: 'Ajouter un attribut',
+    attributeName: 'Nom de l\'attribut',
+    attributeExists: 'La colonne {{name}} existe déjà.',
+    shortcutSave: 'Ctrl+S',
+    shortcuts: 'Ctrl+S : enregistrer · dans un tableau : double-clic ou frappe pour modifier, Échap pour annuler la saisie, Ctrl+Z / Ctrl+Y pour l\'annuler / la rétablir · un attribut vide est supprimé.',
+    problems: '{{count}} problème(s) à corriger avant d\'enregistrer :',
+    cannotSave: 'Enregistrement impossible : {{count}} problème(s) à corriger.',
+    errEmptyLabel: 'Nœud n° {{row}} : libellé vide',
+    errDuplicateLabel: 'Nœud {{label}} : libellé en double',
+    errMissingEnd: 'Lien n° {{row}} : source ou cible manquante',
+    errUnknownNode: 'Lien n° {{row}} : nœud {{label}} inconnu',
+    errBadValue: 'Lien n° {{row}} : le poids doit être un nombre positif',
+    errDuplicateLink: 'Lien n° {{row}} : {{source}}–{{target}} existe déjà'
   },
   about: {
     madeBy: 'Réalisé par',
@@ -74,7 +117,18 @@ export const FR = {
     githubTitle: 'Dépôt GitHub (s\'ouvre dans un nouvel onglet)',
     backend: 'Backend (Python 3.10)',
     frontend: 'Frontend',
-    louvain: 'Louvain (community.py) et Louvain 2-mod (louvainPara.py)'
+    louvain: 'Louvain (community.py) et Louvain 2-mod (louvainPara.py)',
+    references: 'Références',
+    opensNewTab: 's\'ouvre dans un nouvel onglet',
+    ref: {
+      louvain: 'Louvain',
+      modularity: 'Modularité',
+      twoModLouvain: 'Louvain 2-mod',
+      thesis: 'Thèse',
+      anc: 'Générateur ANC',
+      networkx: 'NetworkX',
+      d3: 'D3'
+    }
   },
   errors: {
     empty_key: 'Aucun graphe sélectionné.',
@@ -91,6 +145,13 @@ export const FR = {
     unsupported_type: '{{param}} : type de valeur non pris en charge.',
     generator_failed: '{{name}}{{args}} : {{detail}}',
     not_a_graph: '{{name}} ne renvoie pas un graphe.',
-    graph_too_large: 'Graphe trop grand ({{nodes}} nœuds, {{edges}} liens ; max {{maxNodes}} nœuds, {{maxEdges}} liens).'
+    graph_too_large: 'Graphe trop grand ({{nodes}} nœuds, {{edges}} liens ; max {{maxNodes}} nœuds, {{maxEdges}} liens).',
+    no_file: 'Aucun fichier sélectionné.',
+    unsupported_format: 'Type de fichier {{ext}} non pris en charge (acceptés : {{formats}}).',
+    unsafe_xml: 'Les fichiers XML avec DOCTYPE ou entités sont refusés.',
+    parse_failed: 'Lecture du fichier impossible : {{detail}}',
+    bad_weight: 'Lien {{edge}} : le poids doit être un nombre positif ({{weight}}).',
+    empty_graph: 'Le fichier ne contient aucun graphe.',
+    file_too_large: 'Fichier trop lourd (max {{max}} Mo).'
   }
 };

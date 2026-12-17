@@ -23,9 +23,13 @@ export const ES = {
     gestures: 'Rueda: zoom · arrastrar el fondo: desplazar la vista · arrastrar un nodo: moverlo',
     communities: '{{method}}: {{count}} comunidades',
     attributesUsed: '{{text}} (atributos: {{attributes}})',
-    defaultGraph: 'Predeterminado',
-    modifyGraph: 'Modificar (página antigua)',
-    onlyAttributes: 'Clustering solo por atributos'
+    noClustering: 'Sin clustering',
+    onlyAttributes: 'Clustering solo por atributos',
+    apply: 'Aplicar',
+    notApplied: 'Sin aplicar',
+    cancelChanges: 'Cancelar',
+    cancelChangesHint: 'Volver a los valores del grafo mostrado (Esc)',
+    exampleValuesUsed: 'valores de ejemplo'
   },
   arrayEditor: {
     addItem: 'Añadir un elemento',
@@ -47,7 +51,17 @@ export const ES = {
     saved: 'Grafos guardados',
     library: 'Biblioteca',
     delete: 'Eliminar',
-    confirmDelete: '¿Eliminar este grafo?'
+    confirmDelete: '¿Eliminar este grafo?',
+    importTitle: 'Importar un grafo',
+    importHelp: 'GraphML, GEXF, GML, Pajek (.net), JSON node-link o lista de enlaces CSV/TSV <code>source,target[,weight]</code>. Louvain 2-mod usa los atributos numéricos de los nodos.',
+    importFile: 'Archivo del grafo',
+    importNodes: 'Atributos de los nodos (CSV opcional)',
+    importNodesHelp: 'Encabezado y una fila por nodo: id,atributo1,atributo2,…',
+    importName: 'Nombre',
+    importButton: 'Importar',
+    imported: '{{name}} importado: {{nodes}} nodos, {{edges}} enlaces.',
+    importAttributes: 'Atributos numéricos: {{attributes}}.',
+    importNoAttributes: 'Ningún atributo numérico: Louvain 2-mod usará el grado.'
   },
   edit: {
     edition: 'Edición',
@@ -64,7 +78,36 @@ export const ES = {
     colTarget: 'Destino',
     colValue: 'Valor',
     colLabel: 'Etiqueta',
-    colName: 'Nombre'
+    saveAsNew: 'Guardar como grafo nuevo',
+    saving: 'Guardando…',
+    revert: 'Descartar cambios',
+    confirmRevert: '¿Descartar todos los cambios sin guardar?',
+    confirmLeave: 'Hay cambios sin guardar. ¿Salir de todos modos?',
+    viewGraph: 'Ver el grafo',
+    loading: 'Cargando…',
+    unsaved: 'Cambios sin guardar',
+    allSaved: 'Todo guardado',
+    notStored: 'Grafo generado, aún sin guardar',
+    generatedHelp: 'Este grafo viene de un generador: al guardarlo se crea un grafo nuevo en la lista, con tus cambios.',
+    addNode: 'Añadir un nodo',
+    addLink: 'Añadir un enlace',
+    deleteSelected: 'Eliminar la selección ({{count}})',
+    deletedNodes: '{{nodes}} nodo(s) eliminado(s), con sus {{links}} enlace(s).',
+    deletedLinks: '{{count}} enlace(s) eliminado(s).',
+    renamedInLinks: '{{count}} extremo(s) de enlace renombrado(s) también.',
+    addAttribute: 'Añadir atributo',
+    attributeName: 'Nombre del atributo',
+    attributeExists: 'La columna {{name}} ya existe.',
+    shortcutSave: 'Ctrl+S',
+    shortcuts: 'Ctrl+S: guardar · en una tabla: doble clic o escribir para editar, Esc para cancelar la entrada, Ctrl+Z / Ctrl+Y para deshacerla / rehacerla · un atributo vacío se elimina.',
+    problems: '{{count}} problema(s) que corregir antes de guardar:',
+    cannotSave: 'No se puede guardar: {{count}} problema(s) que corregir.',
+    errEmptyLabel: 'Nodo n.º {{row}}: etiqueta vacía',
+    errDuplicateLabel: 'Nodo {{label}}: etiqueta duplicada',
+    errMissingEnd: 'Enlace n.º {{row}}: falta el origen o el destino',
+    errUnknownNode: 'Enlace n.º {{row}}: nodo {{label}} desconocido',
+    errBadValue: 'Enlace n.º {{row}}: el peso debe ser un número positivo',
+    errDuplicateLink: 'Enlace n.º {{row}}: {{source}}–{{target}} ya existe'
   },
   about: {
     madeBy: 'Hecho por',
@@ -74,7 +117,18 @@ export const ES = {
     githubTitle: 'Repositorio de GitHub (se abre en una pestaña nueva)',
     backend: 'Backend (Python 3.10)',
     frontend: 'Frontend',
-    louvain: 'Louvain (community.py) y Louvain 2-mod (louvainPara.py)'
+    louvain: 'Louvain (community.py) y Louvain 2-mod (louvainPara.py)',
+    references: 'Referencias',
+    opensNewTab: 'se abre en una pestaña nueva',
+    ref: {
+      louvain: 'Louvain',
+      modularity: 'Modularidad',
+      twoModLouvain: 'Louvain 2-mod',
+      thesis: 'Tesis',
+      anc: 'Generador ANC',
+      networkx: 'NetworkX',
+      d3: 'D3'
+    }
   },
   errors: {
     empty_key: 'Ningún grafo seleccionado.',
@@ -91,6 +145,13 @@ export const ES = {
     unsupported_type: '{{param}}: tipo de valor no admitido.',
     generator_failed: '{{name}}{{args}}: {{detail}}',
     not_a_graph: '{{name}} no devuelve un grafo.',
-    graph_too_large: 'Grafo demasiado grande ({{nodes}} nodos, {{edges}} enlaces; máx. {{maxNodes}} nodos, {{maxEdges}} enlaces).'
+    graph_too_large: 'Grafo demasiado grande ({{nodes}} nodos, {{edges}} enlaces; máx. {{maxNodes}} nodos, {{maxEdges}} enlaces).',
+    no_file: 'Ningún archivo seleccionado.',
+    unsupported_format: 'Tipo de archivo {{ext}} no admitido (admitidos: {{formats}}).',
+    unsafe_xml: 'Se rechazan los archivos XML con DOCTYPE o entidades.',
+    parse_failed: 'No se puede leer el archivo: {{detail}}',
+    bad_weight: 'Enlace {{edge}}: el peso debe ser un número positivo ({{weight}}).',
+    empty_graph: 'El archivo no contiene ningún grafo.',
+    file_too_large: 'Archivo demasiado grande (máx. {{max}} MB).'
   }
 };

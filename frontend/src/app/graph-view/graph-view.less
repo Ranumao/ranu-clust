@@ -17,6 +17,40 @@
   max-width: 960px;
 }
 
+.params-header {
+  display: flex;
+  align-items: center;
+  padding: 4px 12px;
+  min-width: 0;
+}
+
+.params-toggle {
+  padding: 0;
+  font-weight: 500;
+  color: inherit;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus {
+    text-decoration: none;
+    color: #007bff;
+  }
+}
+
+// Applied parameters, shown when the card is folded: one line, cut with an ellipsis.
+.params-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+// Field edited but not applied yet.
+.param-changed {
+  border-color: #ffc107;
+  box-shadow: 0 0 0 1px #ffc107;
+}
+
 .generator-help {
   max-height: 240px;
   overflow: auto;

@@ -1,6 +1,32 @@
 .nav-tabs .nav-link {
   background: none;
   cursor: pointer;
+
+  .badge {
+    margin-left: 4px;
+  }
+}
+
+// Stays visible while scrolling long grids.
+.save-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 6px 0;
+  margin-bottom: 8px;
+  background: #fff;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.save-state {
+  margin-left: auto;
+}
+
+.problems ul {
+  padding-left: 20px;
 }
 
 .tab-body {
@@ -11,9 +37,19 @@
   max-width: 320px;
 }
 
+.grid-toolbar {
+  margin-bottom: 8px;
+}
+
 .grid {
   display: block;
-  width: 500px;
+  width: 720px;
   max-width: 100%;
   height: 500px;
+}
+
+// Cells that prevent saving (unknown node, duplicate label, bad weight...).
+:host ::ng-deep .cell-invalid {
+  background-color: #f8d7da;
+  box-shadow: inset 0 0 0 1px #dc3545;
 }

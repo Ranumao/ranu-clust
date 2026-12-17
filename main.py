@@ -3,7 +3,7 @@
 
 from flask import Flask
 from flask import send_from_directory
-from flask import request
+from flask import request, abort
 from flask import render_template
 
 import networkx as nx
@@ -82,6 +82,7 @@ from networkx.readwrite import json_graph
 # return graph_json
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # uploaded graph files (POST /api/v1/import)
 app.register_blueprint(api)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -122,18 +123,50 @@ def legacy_pages():
     return send_from_directory(LEGACY_APP_DIR, request.path.lstrip('/'))
 
 
+FRONTEND_MISSING = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ranuclust</title></head>
+<body style="font-family: sans-serif; margin: 2em">
+<h1>Ranuclust: frontend not built</h1>
+<p>The API is running, but there is no Angular build to serve. Either build it once:</p>
+<pre>cd frontend
+npm install
+npm run build</pre>
+<p>then reload this page, or use the development server (<code>npm start</code> in
+<code>frontend</code>), which serves the application on
+<a href="http://localhost:4200/">http://localhost:4200/</a> and forwards /api to this server.</p>
+</body></html>"""
+
+
+def _index():
+    """The Angular application. Never cached: a new build must be picked up at once."""
+    if not os.path.isfile(os.path.join(FRONTEND_DIST, 'index.html')):
+        return FRONTEND_MISSING, 503, {'Content-Type': 'text/html; charset=utf-8'}
+    response = send_from_directory(FRONTEND_DIST, 'index.html')
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
+
+
+@app.route('/', methods=['GET'])
+def root():
+    # The Angular router picks the graph to show (old ?graph_key= links, last graph viewed, demo).
+    return _index()
+
+
 @app.route('/<path:path>', methods=['GET'])
 def static_proxy(path):
-    # Built files (js, css, fonts...) are served as is; any other path is an
-    # Angular route (/viewGraph/..., /about) handled by the app's index.html.
+    """Built files (js, css, fonts...) as is; any other path is an Angular route."""
     if os.path.isfile(os.path.join(FRONTEND_DIST, path)):
-        return send_from_directory(FRONTEND_DIST, path)
-    return send_from_directory(FRONTEND_DIST, 'index.html')
-
-
-@app.route('/')
-def root():
-    return send_from_directory(FRONTEND_DIST, 'index.html')
+        response = send_from_directory(FRONTEND_DIST, path)
+        if path != 'index.html':
+            # Built file names carry a content hash (main-XXXX.js): they never change.
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        return response
+    # Unknown API call or missing file (e.g. a chunk of an older build): a real 404,
+    # not the application page (which the browser would then try to run as a script).
+    if path.startswith('api/') or '.' in path.rsplit('/', 1)[-1]:
+        abort(404)
+    # Angular route (/viewGraph/..., /about...): the application handles it.
+    return _index()
 
 #@app.route('/', methods=['GET', 'POST'])
 #def index():
@@ -627,15 +660,30 @@ def headerGraph(graph_key):
 #    return "Lapin compris"
 
 
+def _api_error(status, code, message):
+    """API errors are JSON ({error, code}), as everywhere else in /api/v1."""
+    return json.dumps({"error": message, "code": code}), status, {'Content-Type': 'application/json'}
+
+
 @app.errorhandler(404)
 def page_not_found(error):
-    return "bad 404", 404
+    if request.path.startswith('/api/'):
+        return _api_error(404, "not_found", "unknown API address: " + request.path)
+    return "Not found: " + request.path, 404, {'Content-Type': 'text/plain; charset=utf-8'}
 
 
 @app.errorhandler(400)
 def fourHundreds(error):
-    # return request
-    return "bad", 400
+    if request.path.startswith('/api/'):
+        return _api_error(400, "bad_request", "bad request")
+    return "Bad request", 400, {'Content-Type': 'text/plain; charset=utf-8'}
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    limit = app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)
+    return json.dumps({"error": "file too large (max %d MB)" % limit, "code": "file_too_large",
+                       "params": {"max": limit}}), 413
 
 
 if __name__ == '__main__':

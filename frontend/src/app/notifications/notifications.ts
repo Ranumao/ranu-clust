@@ -10,10 +10,12 @@ import { NotificationService } from './notification.service';
       @for (n of service.notifications(); track n.id) {
         <div class="alert shadow-sm d-flex align-items-start"
              [class.alert-success]="n.type === 'success'"
+             [class.alert-info]="n.type === 'info'"
              [class.alert-danger]="n.type === 'error'"
              [attr.role]="n.type === 'error' ? 'alert' : 'status'">
           <i class="fas mr-2 mt-1"
              [class.fa-check-circle]="n.type === 'success'"
+             [class.fa-info-circle]="n.type === 'info'"
              [class.fa-exclamation-circle]="n.type === 'error'" aria-hidden="true"></i>
           <span class="flex-grow-1">{{ n.message }}</span>
           <button type="button" class="close ml-3" aria-label="Close" (click)="service.dismiss(n.id)">

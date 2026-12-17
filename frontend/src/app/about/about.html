@@ -31,4 +31,18 @@
     <li>ngx-translate 18.1.0</li>
     <li>Font Awesome 5.15.4</li>
   </ul>
+
+  <h6>{{ 'about.references' | translate }}</h6>
+  <ol class="references small">
+    @for (ref of references; track ref.title) {
+    <li>
+      <span class="badge badge-light mr-1">{{ 'about.ref.' + ref.role | translate }}</span>
+      {{ ref.authors }} ({{ ref.year }}). <cite>{{ ref.title }}</cite>. {{ ref.venue }}.
+      @if (ref.url) {
+      <a [href]="ref.url" target="_blank" rel="noopener noreferrer"
+         [title]="'about.opensNewTab' | translate">{{ ref.doi ? 'doi:' + ref.doi : ref.url }}</a>
+      }
+    </li>
+    }
+  </ol>
 </div>

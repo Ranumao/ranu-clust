@@ -13,6 +13,7 @@ from flask import Blueprint, request
 import community
 import generators
 from errors import ApiError, error_response
+import importer
 import louvainPara
 import storage
 
@@ -283,6 +284,30 @@ def saveGraph(graphname):
         keyUrl = storage.save_graph(graphname, G)
 
     return json.dumps({"message": graphname + " saved", "name": graphname, "keyUrl": keyUrl}), 200
+
+
+@api.route('/import', methods=['POST'])
+def importGraph():
+    """Import an uploaded graph file and save it.
+
+    multipart/form-data: file (required), nodes (optional CSV of node attributes,
+    with a CSV edge list), name (optional, defaults to the file name).
+    """
+    upload = request.files.get('file')
+    if upload is None or not upload.filename:
+        return error_response(400, "no_file", "no file uploaded")
+    nodes = request.files.get('nodes')
+    try:
+        G = importer.parse(upload.filename, upload.read(),
+                           nodes.read() if nodes is not None and nodes.filename else None,
+                           max_nodes=generators.MAX_NODES, max_edges=generators.MAX_EDGES)
+    except ApiError as exc:
+        return json.dumps(exc.to_json(), default=str), 400
+    name = (request.form.get('name') or '').strip() or upload.filename.rsplit('.', 1)[0]
+    keyUrl = storage.save_graph(name, G)
+    return json.dumps({"keyUrl": keyUrl, "name": name, "nodes": G.number_of_nodes(),
+                       "edges": G.number_of_edges(),
+                       "attributes": importer.numeric_attributes(G)}), 200
 
 
 @api.route('/restgraph/<keyUrl>', methods=['DELETE'])

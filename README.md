@@ -16,10 +16,37 @@ py -3 -m venv .venv
 .venv\Scripts\python.exe main.py
 ```
 
-Le serveur écoute sur http://localhost:5000 (API sous `/api/v1/...`).
+Le serveur écoute sur http://localhost:5000 (API sous `/api/v1/...`). Il sert aussi
+l'application compilée (`frontend/dist`) ; sans build, `/` affiche comment la construire.
+
+Adresses de l'application :
+
+* `/` ouvre le dernier graphe consulté (avec ses paramètres), sinon la démo
+  `attributed_two_cities`. Les anciens liens `/?graph_key=K&method=louvain|2ml` ouvrent le
+  graphe K avec ce clustering ; une adresse inconnue ramène à `/`.
+* `/viewGraph/<clé>?params=<JSON>&method=louvain|2modLouvain` : graphe, paramètres du
+  générateur et clustering sont dans l'URL (rechargement et partage de lien).
+* Une adresse d'API inconnue ou un fichier absent répond 404 (JSON sous `/api/`).
 
 Pour voir les traces détaillées de Louvain 2-mod (`louvainPara.py`, sur stderr,
 très verbeuses et lentes) : `set LOUVAINPARA_DEBUG=1` avant de lancer le serveur.
+
+### Importer des graphes
+
+Page « Liste des graphes » → « Importer un graphe » (API : `POST /api/v1/import`, multipart
+`file`, `nodes` facultatif, `name` facultatif). Formats : GraphML, GEXF, GML, Pajek (`.net`),
+JSON node-link, liste de liens CSV/TSV `source,target[,weight]` avec un second CSV facultatif
+d'attributs de nœuds `id,attr1,attr2,...`. Les graphes deviennent non orientés et simples
+(liens multiples fusionnés, poids additionnés) ; les attributs numériques des nœuds servent
+à Louvain 2-mod. Limites : 10 Mo, 2 000 nœuds, 20 000 liens ; XML avec DOCTYPE/entités refusé.
+
+### Graphes à attributs de la bibliothèque
+
+* `attributed_two_cities` : démo (2 villes × 2 tranches d'âge) — Louvain trouve les villes,
+  Louvain 2-mod les 4 groupes.
+* `anc_graph` : générateur ANC (Largeron, Mougel, Rabbany, Zaïane, *Generating Attributed
+  Networks with Communities*, PLoS ONE 2015), réimplémenté en Python dans `anc.py` ; la
+  vraie communauté est l'attribut texte `community` (infobulle), ignoré par le clustering.
 
 ### Stockage des graphes
 

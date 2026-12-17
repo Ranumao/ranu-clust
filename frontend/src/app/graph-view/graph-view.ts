@@ -14,12 +14,16 @@ import { NotificationService } from '../notifications/notification.service';
 import { Generator, GeneratorParam, RestService } from '../rest.service';
 import { ArrayEditor } from '../shared/array-editor/array-editor';
 import { Graph, GraphLink, GraphNode } from '../shared/graph';
+import { forgetGraph, rememberGraph } from '../shared/start-page';
 
 type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
 type Group = d3.Selection<SVGGElement, unknown, null, undefined>;
 
 const MIN_WIDTH = 300;
 const MIN_HEIGHT = 400;
+const PARAMS_OPEN_KEY = 'ranuclust.paramsOpen';
+/** Clustering methods that can be asked for in the URL (?method=...). */
+const METHODS = ['louvain', '2modLouvain'];
 
 @Component({
   selector: 'app-graph-view',
@@ -43,11 +47,38 @@ export class GraphView {
   /** Generator arguments as a JSON string, kept in the URL (?params=...). */
   protected readonly params = signal('');
   protected readonly graphName = signal('');
+  /** Clustering shown, kept in the URL (?method=...) so that it survives a reload or a shared link. */
+  protected readonly method = signal('');
+  /** The same graph as JSON (API), for the JSON link. */
+  protected readonly jsonUrl = computed(() => {
+    const query = new URLSearchParams({ graph_key: this.key() ?? '' });
+    if (this.params()) {
+      query.set('params', this.params());
+    }
+    if (this.method()) {
+      query.set('method', this.method());
+    }
+    return '/api/v1/graph?' + query.toString();
+  });
   /** Set when `key` is a networkx generator: its description and example parameters. */
   protected readonly generator = signal<Generator | null>(null);
   /** Form values by parameter name (plain object: edited through ngModel). */
   protected paramValues: Record<string, unknown> = {};
   protected readonly showHelp = signal(false);
+  /** Parameter card unfolded (remembered across visits). */
+  protected readonly paramsOpen = signal(readStoredFlag(PARAMS_OPEN_KEY, true));
+  /** Parsed URL parameters: what the drawn graph was generated with (besides the examples). */
+  private readonly appliedParams = computed<Record<string, unknown>>(() => {
+    try {
+      const value = this.params() ? JSON.parse(this.params()) : {};
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch {
+      return {};
+    }
+  });
+  /** Shown in the folded card header: "n=500 · k=4" (empty with the example values). */
+  protected readonly appliedSummary = computed(() =>
+    Object.entries(this.appliedParams()).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(' · '));
   protected readonly helpSummary = computed(() =>
     (this.generator()?.help ?? '').trim().split(/\n\s*\n/)[0].replace(/\s+/g, ' '));
   protected readonly editQueryParams = computed(() => (this.params() ? { params: this.params() } : {}));
@@ -76,12 +107,14 @@ export class GraphView {
         const keyChanged = key !== this.key();
         this.key.set(key);
         this.params.set(q.get('params') ?? '');
+        const method = q.get('method') ?? '';
+        this.method.set(METHODS.includes(method) ? method : '');
         if (keyChanged) {
           this.loadGenerator();
         } else {
           this.fillForm();
         }
-        this.load('');
+        this.load(this.method());
       });
 
     // Texts above the drawing change length with the language: refit it.
@@ -111,23 +144,28 @@ export class GraphView {
     this.loadSub?.unsubscribe();  // only the latest request matters
     this.loadSub = this.rest.getGraph(key, this.params(), method).subscribe({
       next: graph => this.onGraph(graph),
-      error: (err: HttpErrorResponse) =>
-        this.notifications.notify('error', this.language.errorMessage(err.error, err.status))
+      error: (err: HttpErrorResponse) => {
+        if (err.error?.code === 'graph_not_found') {
+          forgetGraph(key);  // deleted: "/" must not come back to it
+        }
+        this.notifications.notify('error', this.language.errorMessage(err.error, err.status));
+      }
     });
   }
 
-  protected louvain(event: Event): void {
-    event.preventDefault();
-    this.load('louvain');
-  }
-
-  protected twoModLouvain(event: Event): void {
-    event.preventDefault();
-    this.load('2modLouvain');
+  /**
+   * Clustering links navigate (?method=...). Clicking the method already shown runs it
+   * again (the router ignores a navigation to the current URL): useful without a seed.
+   */
+  protected cluster(method: string): void {
+    if (method === this.method()) {
+      this.load(method);
+    }
   }
 
   private onGraph(graph: Graph): void {
     this.graphName.set(graph.name);
+    rememberGraph(this.key()!, this.params());
     const c = graph.clustering;
     if (c) {
       let text = this.t('view.communities', { method: c.method, count: c.communities });
@@ -173,16 +211,9 @@ export class GraphView {
     if (!generator) {
       return;
     }
-    let current: Record<string, unknown> = {};
-    try {
-      current = this.params() ? JSON.parse(this.params()) : {};
-    } catch {
-      current = {};
-    }
     const values: Record<string, unknown> = {};
     for (const p of generator.params) {
-      // Own properties only: a parameter can be called "constructor" (random_shell_graph).
-      const v = Object.hasOwn(current, p.name) ? current[p.name] : p.value;
+      const v = this.appliedValue(p);
       if (this.isArray(p)) {
         values[p.name] = structuredClone(v);  // edited as a real array by <app-array-editor>
       } else {
@@ -204,6 +235,51 @@ export class GraphView {
     return typeof p.value === 'string';
   }
 
+  /** Value the drawn graph was generated with: from the URL, else the example. */
+  private appliedValue(p: GeneratorParam): unknown {
+    const applied = this.appliedParams();
+    // Own properties only: a parameter can be called "constructor" (random_shell_graph).
+    return Object.hasOwn(applied, p.name) ? applied[p.name] : p.value;
+  }
+
+  /** Form field -> value sent to the server (numbers and lists typed as JSON text). */
+  private fieldValue(p: GeneratorParam): unknown {
+    const raw = this.paramValues[p.name];
+    if (this.isArray(p) || this.isBoolean(p) || this.isString(p)) {
+      return raw;
+    }
+    const text = String(raw ?? '').trim();
+    if (text === '' || text === 'None' || text === 'null') {
+      return null;
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;  // the server reports a precise error
+    }
+  }
+
+  /** The field differs from the value the drawn graph was generated with. */
+  protected isChanged(p: GeneratorParam): boolean {
+    return JSON.stringify(this.fieldValue(p)) !== JSON.stringify(this.appliedValue(p));
+  }
+
+  /** Some edited parameters are not applied yet (evaluated at each change detection: few fields). */
+  protected formDirty(): boolean {
+    return (this.generator()?.params ?? []).some(p => this.isChanged(p));
+  }
+
+  protected toggleParams(): void {
+    this.paramsOpen.update(v => !v);
+    storeFlag(PARAMS_OPEN_KEY, this.paramsOpen());
+    setTimeout(() => this.resize());  // the drawing gets (or gives back) the card's height
+  }
+
+  /** Back to the values of the drawn graph. */
+  protected cancelParams(): void {
+    this.fillForm();
+  }
+
   protected toggleHelp(event: Event): void {
     event.preventDefault();
     this.showHelp.update(v => !v);
@@ -218,36 +294,22 @@ export class GraphView {
     }
     const diff: Record<string, unknown> = {};
     for (const p of generator.params) {
-      const raw = this.paramValues[p.name];
-      let value: unknown;
-      if (this.isArray(p) || this.isBoolean(p) || this.isString(p)) {
-        value = raw;
-      } else {
-        const text = String(raw ?? '').trim();
-        if (text === '' || text === 'None' || text === 'null') {
-          value = null;
-        } else {
-          try {
-            value = JSON.parse(text);
-          } catch {
-            value = text;  // the server reports a precise error
-          }
-        }
-      }
+      const value = this.fieldValue(p);
       if (JSON.stringify(value) !== JSON.stringify(p.value)) {
         diff[p.name] = value;
       }
     }
     const params = Object.keys(diff).length ? JSON.stringify(diff) : '';
-    if (params === this.params()) {
-      this.load('');  // same parameters: just redraw without clustering
+    if (params === this.params() && !this.method()) {
+      this.load('');  // same parameters: just redraw
     } else {
+      // A new graph is shown without clustering.
       this.router.navigate([], { relativeTo: this.route, queryParams: params ? { params } : {} });
     }
   }
 
   protected resetParams(): void {
-    if (this.params()) {
+    if (this.params() || this.method()) {
       this.router.navigate([], { relativeTo: this.route, queryParams: {} });
     } else {
       this.fillForm();
@@ -384,5 +446,22 @@ export class GraphView {
         .attr('cy', d => d.y ?? 0);
       labels.attr('transform', d => `translate(${d.x ?? 0},${d.y ?? 0})`);
     });
+  }
+}
+
+function readStoredFlag(key: string, fallback: boolean): boolean {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? fallback : value === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+function storeFlag(key: string, value: boolean): void {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // storage unavailable: the choice just isn't remembered
   }
 }

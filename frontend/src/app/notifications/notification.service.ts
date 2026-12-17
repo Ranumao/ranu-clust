@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 
-export type NotificationType = 'success' | 'error';
+export type NotificationType = 'success' | 'info' | 'error';
 
 export interface Notification {
   id: number;
